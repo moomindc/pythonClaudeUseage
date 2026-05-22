@@ -49,9 +49,6 @@
   ('pyi_rth_multiprocessing',
    'C:\\Users\\Dan\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks\\pyi_rth_multiprocessing.py',
    'PYSOURCE'),
-  ('pyi_rth_setuptools',
-   'C:\\Users\\Dan\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks\\pyi_rth_setuptools.py',
-   'PYSOURCE'),
   ('main',
    'C:\\Users\\Dan\\OneDrive - '
    'OpenText\\Dropbox\\Documents\\Code\\Python\\ClaudeUseage\\ClaudeUsageBar\\main.py',

@@ -19,7 +19,20 @@
       "PowerShell([System.Guid]::NewGuid\\(\\).ToString\\(\\).ToUpper\\(\\))",
       "PowerShell(py *)",
       "PowerShell(Stop-Process *)",
-      "PowerShell(Get-Content *)"
+      "PowerShell(Get-Content *)",
+      "Bash(py -m PyInstaller --version)",
+      "Bash(py -m PyInstaller --noconfirm --clean ClaudeUsageBar.spec)",
+      "Bash(tasklist)",
+      "Bash(echo \"--- exit $? ---\")",
+      "Bash(taskkill /PID 1296 /F)",
+      "Bash(echo \"exit $?\")",
+      "PowerShell(Get-Process *)",
+      "PowerShell(Test-Path *)",
+      "Bash(py -m PyInstaller --noconfirm ClaudeUsageBar.spec)",
+      "Bash(py -m PyInstaller --noconfirm --distpath \"C:/pyi_dist\" --workpath \"C:/pyi_build\" ClaudeUsageBar.spec)",
+      "Read(//c/pyi_dist/ClaudeUsageBar/**)",
+      "Bash([ -e \"_internal/$d\" ])",
+      "PowerShell(Out-Null *)"
     ]
   }
 }
