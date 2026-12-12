@@ -51,24 +51,39 @@ class _Bridge(QObject):
     data_ready = pyqtSignal(float, object, object)  # pct, reset_at, error_text
 
 
-# _PowerEventFilter
-# Listens for Windows WM_POWERBROADCAST messages on the Qt message pump. When the OS
-# signals PBT_APMRESUMEAUTOMATIC (automatic resume from sleep/hibernate), it calls the
-# supplied callback on the main thread so the bar can be re-shown without locks.
-class _PowerEventFilter(QAbstractNativeEventFilter):
+# _NativeEventFilter
+# Watches Windows messages on the Qt message pump. On resume from sleep/hibernate
+# (WM_POWERBROADCAST / PBT_APMRESUMEAUTOMATIC) it calls on_resume. When the work area,
+# display layout or taskbar changes (WM_SETTINGCHANGE, WM_DISPLAYCHANGE, Explorer's
+# "TaskbarCreated" broadcast) it calls on_display_change — deferred and coalesced,
+# since every top-level window receives the same broadcast.
+class _NativeEventFilter(QAbstractNativeEventFilter):
     _WM_POWERBROADCAST = 0x0218
     _PBT_APMRESUMEAUTOMATIC = 0x0012
+    _WM_SETTINGCHANGE = 0x001A
+    _WM_DISPLAYCHANGE = 0x007E
 
-    def __init__(self, callback) -> None:
+    def __init__(self, on_resume, on_display_change) -> None:
         super().__init__()
-        self._callback = callback
+        self._on_resume = on_resume
+        self._on_display_change = on_display_change
+        self._taskbar_created = ctypes.windll.user32.RegisterWindowMessageW("TaskbarCreated")
+        self._pending = False
 
     def nativeEventFilter(self, event_type, message):  # noqa: N802
         if event_type == b"windows_generic_MSG":
             msg = ctypes.wintypes.MSG.from_address(int(message))
             if msg.message == self._WM_POWERBROADCAST and msg.wParam == self._PBT_APMRESUMEAUTOMATIC:
-                self._callback()
+                self._on_resume()
+            elif msg.message in (self._WM_SETTINGCHANGE, self._WM_DISPLAYCHANGE,
+                                 self._taskbar_created) and not self._pending:
+                self._pending = True
+                QTimer.singleShot(250, self._fire_display_change)
         return False, 0
+
+    def _fire_display_change(self) -> None:
+        self._pending = False
+        self._on_display_change()
 
 
 # App
@@ -84,14 +99,20 @@ class App:
         self._qt.setQuitOnLastWindowClosed(False)
         self._cfg = cfg_mod.load()
         self._bridge = _Bridge()
-        self._bar: Optional[BarWindow] = None
+        self._view = None          # the active display-mode view (see _create_view)
+        self._view_mode: str = ""
+        self._user_visible = True
+        # Last data received, replayed into a freshly created view on mode switch
+        self._last_pct: float = 0.0
+        self._last_reset_at = None
+        self._last_error = None
         self._tray: Optional[TrayIcon] = None
         self._timer: Optional[QTimer] = None
         self._sched_timer: Optional[QTimer] = None
         self._triggered_today: dict[int, date] = {}
         self._alive = True
         self._current_interval_ms: int = 0
-        self._power_filter: Optional[_PowerEventFilter] = None
+        self._native_filter: Optional[_NativeEventFilter] = None
         self._notifier: Optional[Notifier] = None
 
     # run
@@ -104,14 +125,14 @@ class App:
                 sys.exit(0)
             self._cfg = cfg_mod.load()
 
-        self._start_bar()
+        self._start_view()
         self._start_tray()
         self._notifier = Notifier(self._cfg)
         self._bridge.data_ready.connect(self._on_data)
         self._start_polling()
         self._start_session_scheduler()
         self._update_tray_triple()
-        self._install_power_filter()
+        self._install_native_filter()
 
         log.info("Claude Usage Bar started")
         sys.exit(self._qt.exec())
@@ -125,15 +146,46 @@ class App:
         dlg = WizardDialog(self._cfg)
         return dlg.exec() == _ACCEPTED
 
-    # _start_bar
-    # Creates the floating bar window, connects its reconfigure signal so right-clicking
-    # the bar can open the wizard, then makes the window visible.
-    def _start_bar(self) -> None:
-        self._bar = BarWindow(self._cfg)
-        self._bar.reconfigure_requested.connect(self._on_reconfigure)
-        self._bar.settings_requested.connect(self._on_settings)
-        self._bar.show()
-        self._bar.apply_config()
+    # _create_view
+    # Builds the view for a display mode: "floating" (draggable bar), "taskbar" (thin
+    # strip docked on the taskbar) or "titlebar" (docked into every Claude window).
+    # All views share one interface: set_data, set_config, set_user_visible,
+    # on_resume, on_display_change, close_view, plus settings/reconfigure signals.
+    def _create_view(self, mode: str):
+        if mode == "taskbar":
+            from taskbar_bar import TaskbarBar
+            return TaskbarBar(self._cfg)
+        if mode == "titlebar":
+            from titlebar_dock import TitlebarDock
+            return TitlebarDock(self._cfg)
+        bar = BarWindow(self._cfg)
+        bar.show()
+        bar.apply_config()
+        return bar
+
+    # _start_view
+    # Creates the view for the configured display mode (replacing any existing one),
+    # connects its context-menu signals and replays the last known usage data.
+    def _start_view(self) -> None:
+        mode = self._cfg.get("display_mode", "floating")
+        if mode not in ("floating", "taskbar", "titlebar"):
+            mode = "floating"
+        if self._view is not None:
+            self._view.close_view()
+            self._view = None
+        try:
+            self._view = self._create_view(mode)
+        except Exception:
+            log.exception("Could not start display mode %r — falling back to floating", mode)
+            mode = "floating"
+            self._view = self._create_view(mode)
+        self._view_mode = mode
+        self._view.reconfigure_requested.connect(self._on_reconfigure)
+        self._view.settings_requested.connect(self._on_settings)
+        self._view.set_data(self._last_pct, self._last_reset_at, self._last_error)
+        if not self._user_visible:
+            self._view.set_user_visible(False)
+        log.info("Display mode: %s", mode)
 
     # _start_tray
     # Creates the system tray icon, connects each tray menu action (toggle, reconfigure,
@@ -309,18 +361,22 @@ class App:
     # Receives fresh usage data from the _Bridge signal and forwards it to the bar
     # window so it can repaint with the updated percentage and countdown.
     def _on_data(self, pct: float, reset_at, error_text) -> None:
-        if self._bar:
-            self._bar.set_data(pct, reset_at, error_text)
+        if pct >= 0:
+            self._last_pct = pct
+        self._last_reset_at, self._last_error = reset_at, error_text
+        if self._view:
+            self._view.set_data(pct, reset_at, error_text)
         if self._notifier:
             self._notifier.check(pct, reset_at)
         self._maybe_adjust_poll(pct)
 
     # _on_toggle
-    # Shows or hides the floating bar window in response to the "Show bar" / "Hide bar"
-    # menu item in the system tray.
+    # Shows or hides the bar (whatever the display mode) in response to the
+    # "Show bar" / "Hide bar" menu item in the system tray.
     def _on_toggle(self, visible: bool) -> None:
-        if self._bar:
-            self._bar.setVisible(visible)
+        self._user_visible = visible
+        if self._view:
+            self._view.set_user_visible(visible)
 
     # _on_reconfigure
     # Opens the setup wizard so the user can update their session key. If they complete
@@ -330,8 +386,8 @@ class App:
         dlg = WizardDialog(self._cfg)
         if dlg.exec() == _ACCEPTED:
             self._cfg = cfg_mod.load()
-            if self._bar:
-                self._bar._cfg = self._cfg
+            if self._view:
+                self._view.set_config(self._cfg)
             if self._notifier:
                 self._notifier._cfg = self._cfg
             self._start_polling()
@@ -339,19 +395,18 @@ class App:
             self._update_tray_triple()
 
     # _on_settings
-    # Opens the settings dialog. On save, reloads config from disk, resizes and
-    # repositions the bar, and restarts the polling and session-schedule timers.
+    # Opens the settings dialog. On save, reloads config from disk, switches display
+    # mode if it changed (otherwise re-applies the config to the current view), and
+    # restarts the polling and session-schedule timers.
     def _on_settings(self) -> None:
         from settings_dialog import SettingsDialog
         dlg = SettingsDialog(self._cfg)
         if dlg.exec() == _ACCEPTED:
             self._cfg = cfg_mod.load()
-            if self._bar:
-                self._bar._cfg = self._cfg
-                w = self._cfg.get("window", {}).get("width", 123)
-                self._bar.setFixedSize(w, 27)
-                self._bar.apply_config()
-                self._bar.update()
+            if self._cfg.get("display_mode", "floating") != self._view_mode:
+                self._start_view()
+            elif self._view:
+                self._view.set_config(self._cfg)
             if self._notifier:
                 self._notifier._cfg = self._cfg
             self._start_polling()
@@ -369,24 +424,28 @@ class App:
         self._update_tray_triple()
         log.info("Triple session %s", "enabled" if ts["enabled"] else "disabled")
 
-    # _install_power_filter
-    # Registers the native Windows power-event filter with the Qt application so that
-    # sleep/resume cycles can be detected and the bar re-shown automatically.
-    def _install_power_filter(self) -> None:
-        self._power_filter = _PowerEventFilter(self._on_resume)
-        self._qt.installNativeEventFilter(self._power_filter)
+    # _install_native_filter
+    # Registers the native Windows event filter with the Qt application so that
+    # sleep/resume cycles and display / taskbar changes reach the active view.
+    def _install_native_filter(self) -> None:
+        self._native_filter = _NativeEventFilter(self._on_resume, self._on_display_change)
+        self._qt.installNativeEventFilter(self._native_filter)
 
     # _on_resume
     # Called on the main thread when Windows signals a resume from sleep or hibernate.
-    # Re-shows the bar (Windows can suppress it during session transitions), re-checks
-    # its position in case display geometry changed, and triggers an immediate fetch.
+    # Lets the view re-show / re-layout (Windows can suppress windows during session
+    # transitions and display geometry may have changed), then fetches immediately.
     def _on_resume(self) -> None:
-        log.info("System resumed from sleep — re-showing bar")
-        if self._bar:
-            self._bar.show()
-            self._bar.raise_()
-            self._bar._place_window()
+        log.info("System resumed from sleep — refreshing display")
+        if self._view:
+            self._view.on_resume()
         self._spawn_fetch()
+
+    # _on_display_change
+    # Work area, monitor layout, DPI or taskbar changed — let the view re-layout.
+    def _on_display_change(self) -> None:
+        if self._view:
+            self._view.on_display_change()
 
     # _on_exit
     # Handles the Exit action from the tray or context menu. Sets the alive flag to

@@ -1,5 +1,5 @@
 #define AppName     "ClaudeUsageBar"
-#define AppVersion  "1.0.0"
+#define AppVersion  "1.1.0"
 #define AppExeName  "ClaudeUsageBar.exe"
 
 [Setup]

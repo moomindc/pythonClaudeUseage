@@ -1,7 +1,8 @@
 # Claude Usage Bar
 
-A compact, floating Windows utility that shows your Claude.ai 5-hour session usage as a
-slim always-on-top progress bar with a live countdown to the next reset.
+A compact Windows utility that shows your Claude.ai 5-hour session usage as a slim
+progress bar with a live countdown to the next reset. The bar can float on your screen,
+sit on the taskbar, or dock into the title bar of your Claude windows.
 
 ```
 ┌──────────────────────────────────────────────┐
@@ -12,7 +13,10 @@ slim always-on-top progress bar with a live countdown to the next reset.
 - **Navy blue** = tokens used
 - **Near-black** = tokens remaining
 - **White text** = time until the usage window resets
-- Bar is 22 px tall, ~450 px wide, always on top, draggable anywhere on screen
+- Floating bar is 27 px tall and 123 px wide by default (50–400 px in Settings), always on
+  top, and draggable anywhere on screen
+- Three display modes: **Floating bar**, **Taskbar strip** and **Docked to Claude windows**
+  (see [Display Modes](#display-modes))
 
 ---
 
@@ -59,7 +63,8 @@ The setup wizard opens automatically on first launch. Paste the session key and 
 **Test & Connect**. The app will validate the key and discover your organisation ID
 automatically. Click **Start Monitoring** when the test passes.
 
-The floating bar appears immediately after the wizard closes.
+The bar appears immediately after the wizard closes, in whichever display mode is selected
+(the floating bar by default).
 
 ---
 
@@ -67,9 +72,13 @@ The floating bar appears immediately after the wizard closes.
 
 | Action | What happens |
 |--------|-------------|
-| **Drag the bar** | Click and drag to move it anywhere on screen — position is saved |
-| **Right-click the bar** | Context menu: Settings, Reconfigure, or Exit |
-| **Left-click tray icon** | Toggle bar visibility (show / hide) |
+| **Drag the bar** (floating mode) | Click and drag to move it anywhere on screen — position is saved |
+| **Right-click the bar** (floating mode) | Context menu: Settings, Reconfigure, or Exit |
+| **Drag a docked bar** (docked mode) | Moves the Claude window it is docked to |
+| **Double-click a docked bar** | Maximises or restores that Claude window |
+| **Right-click a docked bar** | Context menu: Settings, Reconfigure, or Exit |
+| **Hover a docked bar** | Tooltip with % used and the reset time (or the error text) |
+| **Left-click tray icon** | Toggle bar visibility (show / hide). In docked mode this hides or shows every docked bar |
 | **Right-click tray icon** | Show/hide, Triple Session toggle, Settings, Reconfigure, or Exit |
 
 The bar updates every 5 minutes (configurable). The countdown text ticks every second
@@ -83,6 +92,102 @@ from the cached reset timestamp — no extra network call needed.
 | `—` in grey | Connected but no active session window yet |
 | `Auth error · right-click to fix` | Session key expired — reconfigure to paste a new one |
 | `Offline` | Network error — last known fill is retained; recovers on next poll |
+
+In docked mode, a compact bar shows a grey `!` on error (hover for the detail), and a
+wide bar shows the error text in place of the reset time.
+
+---
+
+## Display Modes
+
+Choose how the bar is shown in **Settings → Display Mode**. Only one mode is active at a
+time. Switching takes effect on **Save** — no restart required. Colours, RAG mode, opacity
+and the reset countdown style apply to every mode.
+
+| Mode | Description |
+|------|-------------|
+| **Floating bar** | Default. The draggable always-on-top bar described above |
+| **Taskbar strip** | Full-width strip (default 5 px, 1–20 px) on top of the taskbar on the primary monitor. Always click-through, overlays maximised windows, auto-hides for full-screen apps. Shows % and reset text at 14 px or taller |
+| **Docked to Claude windows** | A bar in the title bar of every visible Claude window, left of minimise. Compact (%) or Wide (% + reset text). Works with the Claude desktop app and Claude Code in Windows Terminal or cmd/PowerShell |
+
+### Starting docked mode
+
+1. Right-click the tray icon, or right-click any bar, and choose **Settings…**
+2. Under **Display Mode**, select **Docked to Claude windows**
+3. Choose **Compact** (one caption button wide, shows the %) or **Wide (% + reset)**
+4. Click **Save**
+
+The floating bar closes and a docked bar appears in each visible Claude window. No restart
+is needed. To go back, select **Floating bar** (or **Taskbar strip**) and click **Save**.
+The floating bar reappears at the position it was last saved in.
+
+### Docked to Claude windows
+
+A bar appears in the title bar of every visible Claude window, directly left of the minimise
+button and vertically centred in the title bar. It is 80% of the title-bar height in the
+Claude desktop app and 100% in terminals. Choose **Compact** (one caption button wide,
+shows the %) or **Wide** (% plus reset text). Each Claude window gets its own bar.
+
+- In a terminal the bar only shows while the active tab is a Claude Code session (detected
+  from the `<glyph> <topic>` title Claude Code sets)
+- Drag the bar to move the window, double-click to maximise/restore, right-click for the
+  menu, hover for a tooltip
+- A bar follows its window when you move, resize or snap it, and sits under any window
+  that is placed on top of the Claude window
+- Minimised windows and windows on other virtual desktops show no bar. Nothing is shown
+  when no Claude window is open; the tray icon still works
+- Tray **Hide bar** hides every docked bar at once; **Show bar** brings them back
+- Click-through mode (if enabled) makes docked bars click-through too
+- Colours, RAG colours and opacity apply to docked bars, just as they do to the floating bar
+
+#### Docked settings
+
+| Setting | Where | Description |
+|---------|-------|-------------|
+| Display Mode → Docked to Claude windows | Settings | Selects docked mode |
+| Width: Compact / Wide (% + reset) | Settings (enabled only in docked mode) | Compact shows one caption button's width with the %; Wide shows % and reset text |
+
+#### Advanced options (`config.json` only)
+
+Under the `"titlebar"` key:
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| `width_mode` | `"compact"` | `"compact"` or `"wide"` (also in Settings) |
+| `wide_width` | `160` | Bar width in wide mode (logical px) |
+| `gap` | `2` | Gap between the bar and the minimise button (logical px) |
+| `bar_height_pct` | `80` | Bar height as a percentage of the title-bar height (Claude desktop app) |
+| `terminal_bar_height_pct` | `100` | The same for terminal windows (cmd, PowerShell, Windows Terminal) |
+| `compact_width_pct` | `75` | Compact bar width as a percentage of one caption button |
+| `desktop_app_geometry` | `{top:0, height:44, button_width:46, right_inset:0, reserve:46}` | Title-bar geometry of the Claude desktop app, which draws its own title bar. `reserve` keeps the app's incognito (ghost) button clear |
+| `dock_desktop_app` | `true` | Dock into the Claude desktop app |
+| `dock_terminals` | `true` | Dock into terminals running Claude Code |
+| `require_active_tab` | `true` | Terminals: only show when the active tab looks like Claude Code. Set `false` if you've disabled Claude Code's terminal title |
+| `title_regex` | `"^[^\\w\\s]\\s"` | Pattern matching the Claude Code title prefix |
+| `cli_process_names` | `["claude.exe"]` | Claude Code process names; add `"node.exe"` for npm-installed Claude Code |
+| `terminal_classes` | Windows Terminal, console | Window classes treated as terminals |
+| `class_overrides` | `{}` | Per window class `{top, height, right_inset, button_width, reserve}` (logical px) to fix placement for apps with custom title bars |
+
+All sizes are logical pixels. They're multiplied by the scaling of the monitor each window is
+on (100 %, 125 %, 150 %…), so the bar keeps the same proportions on every monitor.
+
+#### Limitations
+
+- VS Code / JetBrains integrated terminals and WSL are not supported
+- Drag-forwarding doesn't work for terminals running as Administrator
+- The Claude desktop app's title-bar layout was measured on one machine at 125 % scaling.
+  If its bar sits in the wrong place at another scaling, adjust
+  `titlebar.desktop_app_geometry`, or add an entry under `titlebar.class_overrides`
+
+### Taskbar strip
+
+- Spans the full width of the primary monitor, directly above the taskbar
+- Default height is 5 px (1–20 px in Settings)
+- Always click-through — use the tray icon for Settings, Reconfigure, and Exit
+- Auto-hides while a full-screen app (video, game, F11) is in the foreground
+
+See the top-level `README.md` and [`display-modes-spec.md`](../display-modes-spec.md) for
+the full design.
 
 ---
 
@@ -163,7 +268,10 @@ the tray icon):
 | Setting | Range | Description |
 |---------|-------|-------------|
 | Poll interval | 1–60 min | How often to fetch usage from claude.ai |
-| Bar width | 50–400 px | Width of the floating bar |
+| Display mode | floating / taskbar / docked | Where the bar is shown (see [Display Modes](#display-modes)) |
+| Taskbar strip height | 1–20 px | Height of the taskbar strip (taskbar mode) |
+| Docked bar size | compact / wide | Width of the docked bar (docked mode) |
+| Bar width | 50–400 px | Width of the floating bar (floating mode) |
 | Fill colour | colour picker | Colour of the used-tokens portion |
 | Background colour | colour picker | Colour of the unused-tokens portion |
 | Text colour | colour picker | Colour of the countdown and percentage text |
@@ -189,12 +297,19 @@ You can also edit it directly in any text editor (changes take effect on next la
   "window": {
     "x": 1200,
     "y": 10,
-    "width": 450
+    "width": 123
   },
   "colors": {
     "fill": "#14532D",
     "background": "#030A05",
     "text": "#86EFAC"
+  },
+  "display_mode": "floating",
+  "taskbar_bar": {
+    "height": 5
+  },
+  "titlebar": {
+    "width_mode": "compact"
   }
 }
 ```
@@ -202,11 +317,17 @@ You can also edit it directly in any text editor (changes take effect on next la
 | Field | Default | Description |
 |-------|---------|-------------|
 | `poll_interval_minutes` | `5` | How often to fetch usage from claude.ai |
-| `window.width` | `123` | Bar width in pixels |
-| `window.x` / `window.y` | top-right corner | Bar position (updated automatically on drag) |
+| `window.width` | `123` | Floating bar width in pixels (50–400) |
+| `window.x` / `window.y` | calculated | Floating bar position (updated automatically on drag) |
 | `colors.fill` | `#14532D` | Used-tokens bar colour |
 | `colors.background` | `#030A05` | Unused-tokens bar colour |
 | `colors.text` | `#86EFAC` | Countdown and percentage text colour |
+| `display_mode` | `"floating"` | `"floating"`, `"taskbar"` or `"titlebar"` (docked to Claude windows) |
+| `taskbar_bar.height` | `5` | Taskbar strip height in pixels (1–20) |
+| `titlebar.width_mode` | `"compact"` | Docked bar size: `"compact"` or `"wide"` (more `titlebar.*` keys: see [Display Modes](#docked-settings)) |
+| `triple_session.enabled` | `false` | Enable/disable the automatic session activation scheduler |
+| `triple_session.work_start` | `"07:00"` | First session trigger time (24-hour format: `"HH:MM"`) |
+| `triple_session.prompt` | `"Hi"` | Message sent to claude.ai to activate each session window |
 
 ---
 
@@ -255,6 +376,26 @@ Useful for diagnosing network errors or unexpected API responses.
 **Bar appears behind other always-on-top windows (e.g. Task Manager)**
 - This is a Windows limitation; you can drag the bar to a less obstructed position
 
+**Docked bar doesn't appear in my terminal**
+- Make sure the active tab is running Claude Code — the bar only shows for tabs whose title looks like `<glyph> <topic>`
+- If you've disabled Claude Code's terminal title, set `titlebar.require_active_tab` to `false`
+- For npm-installed Claude Code, add `"node.exe"` to `titlebar.cli_process_names`
+- VS Code / JetBrains terminals and WSL are not supported
+
+**Docked bar doesn't appear over the Claude desktop app**
+- Check that `titlebar.dock_desktop_app` is `true` (the default)
+- The window must be visible and not minimised; the bar is hidden while it is minimised
+- If the bar appears in the wrong place, see the desktop app note under Limitations
+
+**Docked bar is misplaced in a window**
+- Add an entry for that window's class under `titlebar.class_overrides` with `top`, `height`, `right_inset` and `button_width`
+
+**Docked bar covers Windows Terminal's new-tab button**
+- Use **Compact** width, which takes the least space, or lower `titlebar.compact_width_pct` in `config.json`
+
+**Taskbar strip disappeared**
+- It auto-hides while a full-screen app is in the foreground; it returns when you leave full screen
+
 **Triple Session trigger not firing**
 - Check `%APPDATA%\ClaudeUsageBar\app.log` for `Triple session trigger failed` and the error message
 - The most likely cause is a change to the claude.ai internal API — look for the HTTP status code in the log
@@ -268,9 +409,13 @@ Useful for diagnosing network errors or unexpected API responses.
 ```
 ClaudeUsageBar/
 ├── main.py              Entry point — wires all components together
-├── bar_window.py        Frameless PyQt6 window with custom paint
+├── bar_window.py        Floating-mode bar window (frameless PyQt6)
+├── bar_painter.py       Shared bar rendering (paint_bar, BarState)
+├── taskbar_bar.py       Taskbar strip display mode
+├── titlebar_dock.py     Docked-to-Claude-windows display mode
+├── win32.py             ctypes Win32 wrappers and WinEventHooks
 ├── wizard.py            3-page setup wizard dialog
-├── settings_dialog.py   Settings dialog (poll interval, width, colours, triple session)
+├── settings_dialog.py   Settings dialog (display mode, poll interval, width, colours, triple session)
 ├── tray.py              System tray icon (pystray + Pillow)
 ├── claude_client.py     HTTP client for claude.ai internal API
 ├── config.py            Config file read/write

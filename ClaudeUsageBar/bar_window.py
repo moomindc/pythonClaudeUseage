@@ -4,21 +4,20 @@
 # timer ticks the countdown display without making any network calls.
 
 import ctypes
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Optional
 
 from PyQt6.QtCore import Qt, QPoint, QRect, QRectF, QTimer, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
+from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QApplication, QMenu, QWidget
 
 import config as cfg_mod
+from bar_painter import BarState, paint_bar
+import win32
 
 
-_GWL_EXSTYLE = -20
-_WS_EX_LAYERED = 0x00080000
-_WS_EX_TRANSPARENT = 0x00000020
-
-
+# _is_rdp
+# True when running inside a Remote Desktop session (shared with the other views).
 def _is_rdp() -> bool:
     # SM_REMOTESESSION (0x1000) is non-zero when the process runs inside an RDP session.
     # Layered windows (WS_EX_LAYERED / WA_TranslucentBackground) are not rendered by RDP,
@@ -27,17 +26,6 @@ def _is_rdp() -> bool:
         return bool(ctypes.windll.user32.GetSystemMetrics(0x1000))
     except Exception:
         return False
-
-# _GREY
-# A muted grey colour used for text when no live data is available yet, or when an
-# error message is being displayed instead of the normal countdown.
-_GREY = QColor("#888888")
-
-# RAG mode — hardcoded, not user-configurable
-_AMBER_FILL = "#78350F"
-_AMBER_TEXT = "#FDE68A"
-_RED_FILL   = "#7F1D1D"
-_RED_TEXT   = "#FCA5A5"
 
 
 # BarWindow
@@ -55,9 +43,7 @@ class BarWindow(QWidget):
     def __init__(self, cfg: dict) -> None:
         super().__init__()
         self._cfg = cfg
-        self._pct: float = 0.0
-        self._reset_at: Optional[datetime] = None
-        self._error_text: Optional[str] = None
+        self._state = BarState()
         self._drag_origin: Optional[QPoint] = None
         self._rdp = _is_rdp()
 
@@ -110,117 +96,54 @@ class BarWindow(QWidget):
 
         self.move(x, y)
 
-    # _color
-    # Looks up a named colour (e.g. "fill", "background", "text") from the config's
-    # colors section and returns it as a QColor. Falls back to the given hex string if
-    # the key is not present in the config.
-    def _color(self, key: str, fallback: str) -> QColor:
-        return QColor(self._cfg.get("colors", {}).get(key, fallback))
-
-    # _rag_override
-    # When rag_mode is enabled in config, returns hardcoded (fill, text) colour strings
-    # at warning thresholds. Returns None when RAG mode is off or pct is below the amber threshold.
-    def _rag_override(self, pct: float) -> Optional[tuple[str, str]]:
-        if not self._cfg.get("rag_mode", False):
-            return None
-        t = self._cfg.get("rag_thresholds", {})
-        red = t.get("red", 90)
-        amber = t.get("amber", 80)
-        if pct >= red:
-            return (_RED_FILL, _RED_TEXT)
-        if pct >= amber:
-            return (_AMBER_FILL, _AMBER_TEXT)
-        return None
-
     # set_data
-    # Receives fresh usage data from the main thread signal and stores it for the next
-    # paint. A pct value below zero means "keep the last known fill level" — used when
-    # a network error occurs and we don't want to reset the bar to empty.
-    def set_data(
-        self,
-        pct: float,
-        reset_at: Optional[datetime],
-        error_text: Optional[str],
-    ) -> None:
-        if pct >= 0:
-            self._pct = min(100.0, max(0.0, pct))
-        self._reset_at = reset_at
-        self._error_text = error_text
+    # Receives fresh usage data from the main thread and repaints. A pct below zero
+    # means "keep the last known fill level" (network error).
+    def set_data(self, pct: float, reset_at: Optional[datetime], error_text: Optional[str]) -> None:
+        self._state.update(pct, reset_at, error_text)
         self.update()
 
     # paintEvent
-    # Draws the entire bar from scratch every time Qt asks for a repaint. Paints the
-    # dark background, then the coloured fill rectangle, then overlays the text on the
-    # right (countdown or error) and the percentage on the left.
+    # Draws the bar with the shared painter: background, fill, % on the left and the
+    # countdown/error text on the right, inside a 1px rounded border.
     def paintEvent(self, _event) -> None:  # noqa: N802
         p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        w, h = self.width(), self.height()
+        paint_bar(p, QRectF(0, 0, self.width(), self.height()), self._state, self._cfg,
+                  style="full", rounded=not self._rdp)
+        p.end()
 
-        if not self._rdp:
-            clip = QPainterPath()
-            clip.addRoundedRect(0, 0, w, h, 4, 4)
-            p.setClipPath(clip)
+    # --- Common view interface (see main.App) ---
 
-        # Resolve active colours — RAG overrides fire at ≥80% and ≥90% when enabled
-        rag = self._rag_override(self._pct)
-        fill_color = QColor(rag[0]) if rag else self._color("fill", "#14532D")
-        text_color = QColor(rag[1]) if rag else self._color("text", "#86EFAC")
+    # set_config
+    # Adopts a freshly loaded config: re-applies width, opacity and click-through.
+    def set_config(self, cfg: dict) -> None:
+        self._cfg = cfg
+        self.setFixedSize(cfg.get("window", {}).get("width", 123), 27)
+        self.apply_config()
+        self.update()
 
-        # Background (unused tokens)
-        p.fillRect(0, 0, w, h, self._color("background", "#030A05"))
+    # set_user_visible
+    # Tray Show/Hide.
+    def set_user_visible(self, visible: bool) -> None:
+        self.setVisible(visible)
 
-        # Foreground (used tokens)
-        fill_px = int(w * self._pct / 100.0)
-        if fill_px > 0:
-            p.fillRect(0, 0, fill_px, h, fill_color)
+    # on_resume
+    # After sleep: re-show and re-validate the saved position.
+    def on_resume(self) -> None:
+        self.show()
+        self.raise_()
+        self._place_window()
 
-        # Overlay text
-        font = QFont("Segoe UI", 8)
-        p.setFont(font)
-        fm = QFontMetrics(font)
+    # on_display_change
+    # Work area / monitor layout changed: make sure the bar is still on a screen.
+    def on_display_change(self) -> None:
+        self._place_window()
 
-        if self._error_text:
-            text = self._error_text
-            p.setPen(_GREY)
-        elif self._reset_at is None:
-            text = "—"
-            p.setPen(_GREY)
-        else:
-            remaining = (self._reset_at - datetime.now(timezone.utc)).total_seconds()
-            if remaining <= 0:
-                text = "resetting…"
-            elif self._cfg.get("reset_display", "countdown") == "clock":
-                local_reset = self._reset_at.astimezone(tz=None)
-                text = f"Resets at {local_reset.strftime('%H:%M')}"
-            else:
-                hh = int(remaining) // 3600
-                mm = (int(remaining) % 3600) // 60
-                text = f"Resets in {hh}h {mm:02d}m"
-            p.setPen(text_color)
-
-        tw = fm.horizontalAdvance(text)
-        # Baseline so text is vertically centred
-        baseline = (h - fm.height()) // 2 + fm.ascent()
-        p.drawText(w - tw - 6, baseline, text)
-
-        # Centered percentage
-        if not self._error_text:
-            pct_text = f"{self._pct:.0f}%"
-            ptw = fm.horizontalAdvance(pct_text)
-            p.setPen(text_color)
-            p.drawText(6, baseline, pct_text)
-
-        # 1px border, same colour as text
-        pen = QPen(text_color)
-        pen.setWidthF(1.0)
-        p.setPen(pen)
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setClipping(False)
-        if self._rdp:
-            p.drawRect(QRectF(0.5, 0.5, w - 1, h - 1))
-        else:
-            p.drawRoundedRect(QRectF(0.5, 0.5, w - 1, h - 1), 4, 4)
+    # close_view
+    # Tears the bar down when switching to another display mode.
+    def close_view(self) -> None:
+        self.hide()
+        self.deleteLater()
 
     # --- Opacity and click-through ---
 
@@ -237,12 +160,10 @@ class BarWindow(QWidget):
     # events pass straight through to whatever sits underneath the bar.
     def _set_click_through(self, enabled: bool) -> None:
         hwnd = int(self.winId())
-        exstyle = ctypes.windll.user32.GetWindowLongW(hwnd, _GWL_EXSTYLE)
         if enabled:
-            exstyle |= _WS_EX_LAYERED | _WS_EX_TRANSPARENT
+            win32.set_exstyle_bits(hwnd, add=win32.WS_EX_LAYERED | win32.WS_EX_TRANSPARENT)
         else:
-            exstyle &= ~_WS_EX_TRANSPARENT
-        ctypes.windll.user32.SetWindowLongW(hwnd, _GWL_EXSTYLE, exstyle)
+            win32.set_exstyle_bits(hwnd, remove=win32.WS_EX_TRANSPARENT)
 
     # --- Drag to reposition ---
 

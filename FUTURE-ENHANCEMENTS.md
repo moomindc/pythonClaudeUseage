@@ -19,6 +19,7 @@ These items have been shipped and are live in the current release:
 - **Opacity control** — Adjustable bar opacity (30–100%) for better desktop blending
 - **Triple Session scheduler** — Automatically activate four staggered 5-hour sessions aligned to your working hours
 - **Multiple colour profiles** — Fully customizable fill, background, and text colours
+- **Display modes** — Choose between the floating bar, a thin taskbar strip, or a bar docked into the title bar of Claude desktop / Claude Code terminal windows
 
 ---
 

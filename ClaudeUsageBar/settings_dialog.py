@@ -2,6 +2,7 @@ import config as cfg_mod
 from PyQt6.QtCore import Qt, QTime
 from PyQt6.QtGui import QColor, QFont
 from PyQt6.QtWidgets import (
+    QButtonGroup,
     QCheckBox,
     QColorDialog,
     QDialog,
@@ -10,6 +11,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QRadioButton,
     QSlider,
     QSpinBox,
     QTimeEdit,
@@ -70,7 +72,10 @@ class SettingsDialog(QDialog):
         divider.setFrameShape(QFrame.Shape.VLine)
         divider.setFrameShadow(QFrame.Shadow.Sunken)
 
-        # Right: RAG Mode first so signals can wire to notification labels
+        # Right: Display Mode first, then RAG Mode (so signals can wire to notification labels)
+        right.addWidget(self._section_header("Display Mode"))
+        right.addLayout(self._row_display_mode())
+        right.addWidget(self._separator())
         right.addWidget(self._section_header("RAG Mode"))
         right.addLayout(self._row_rag())
 
@@ -87,6 +92,8 @@ class SettingsDialog(QDialog):
         # Wire RAG spinboxes → notification label updates
         self._rag_amber.valueChanged.connect(self._update_notif_labels)
         self._rag_red.valueChanged.connect(self._update_notif_labels)
+
+        self._update_display_mode_state()
 
         columns.addLayout(left, stretch=1)
         columns.addSpacing(16)
@@ -179,6 +186,83 @@ class SettingsDialog(QDialog):
         col.addLayout(prompt_row)
 
         return col
+
+    # Display mode radios with dependent sub-options
+    def _row_display_mode(self) -> QVBoxLayout:
+        mode = self._cfg.get("display_mode", "floating")
+        width_mode = self._cfg.get("titlebar", {}).get("width_mode", "compact")
+        col = QVBoxLayout()
+        col.setSpacing(8)
+
+        self._mode_floating = QRadioButton("Floating bar")
+        self._mode_taskbar = QRadioButton("Taskbar strip")
+        self._mode_titlebar = QRadioButton("Docked to Claude windows")
+        self._mode_group = QButtonGroup(self)
+        for rb in (self._mode_floating, self._mode_taskbar, self._mode_titlebar):
+            self._mode_group.addButton(rb)
+        {"taskbar": self._mode_taskbar, "titlebar": self._mode_titlebar}.get(
+            mode, self._mode_floating
+        ).setChecked(True)
+
+        col.addWidget(self._mode_floating)
+        col.addWidget(self._mode_taskbar)
+
+        # Strip height row (indented)
+        self._strip_row = QHBoxLayout()
+        self._strip_row.setContentsMargins(20, 0, 0, 0)
+        self._strip_label = QLabel("Strip height (px)")
+        self._strip_row.addWidget(self._strip_label)
+        self._strip_row.addStretch()
+        self._strip_height = QSpinBox()
+        self._strip_height.setRange(1, 20)
+        self._strip_height.setValue(int(self._cfg.get("taskbar_bar", {}).get("height", 5)))
+        self._strip_height.setFixedWidth(90)
+        self._strip_row.addWidget(self._strip_height)
+        col.addLayout(self._strip_row)
+
+        self._strip_hint = QLabel("Always click-through — use the tray icon for settings.")
+        hint_font = QFont()
+        hint_font.setItalic(True)
+        self._strip_hint.setFont(hint_font)
+        self._strip_hint.setStyleSheet("color: #F59E0B;")
+        self._strip_hint.setWordWrap(True)
+        col.addWidget(self._strip_hint)
+
+        col.addWidget(self._mode_titlebar)
+
+        # Docked width row (indented)
+        dock_row = QHBoxLayout()
+        dock_row.setContentsMargins(20, 0, 0, 0)
+        self._dock_label = QLabel("Width")
+        dock_row.addWidget(self._dock_label)
+        dock_row.addStretch()
+        self._width_compact = QRadioButton("Compact")
+        self._width_wide = QRadioButton("Wide (% + reset)")
+        self._width_group = QButtonGroup(self)
+        self._width_group.addButton(self._width_compact)
+        self._width_group.addButton(self._width_wide)
+        (self._width_wide if width_mode == "wide" else self._width_compact).setChecked(True)
+        dock_row.addWidget(self._width_compact)
+        dock_row.addWidget(self._width_wide)
+        col.addLayout(dock_row)
+
+        self._mode_floating.toggled.connect(self._update_display_mode_state)
+        self._mode_taskbar.toggled.connect(self._update_display_mode_state)
+        self._mode_titlebar.toggled.connect(self._update_display_mode_state)
+        return col
+
+    # Enable/show sub-options according to the selected display mode
+    def _update_display_mode_state(self, *_args) -> None:
+        floating = self._mode_floating.isChecked()
+        taskbar = self._mode_taskbar.isChecked()
+        docked = self._mode_titlebar.isChecked()
+        self._window_width.setEnabled(floating)
+        self._strip_label.setEnabled(taskbar)
+        self._strip_height.setEnabled(taskbar)
+        self._strip_hint.setVisible(taskbar)
+        self._dock_label.setEnabled(docked)
+        self._width_compact.setEnabled(docked)
+        self._width_wide.setEnabled(docked)
 
     def _row_rag(self) -> QVBoxLayout:
         t = self._cfg.get("rag_thresholds", {"amber": 80, "red": 90})
@@ -332,5 +416,15 @@ class SettingsDialog(QDialog):
         self._cfg["notifications"]["thresholds"] = thresholds
         self._cfg["opacity"] = self._opacity_slider.value() / 100.0
         self._cfg["click_through"] = self._click_through.isChecked()
+        if self._mode_taskbar.isChecked():
+            self._cfg["display_mode"] = "taskbar"
+        elif self._mode_titlebar.isChecked():
+            self._cfg["display_mode"] = "titlebar"
+        else:
+            self._cfg["display_mode"] = "floating"
+        self._cfg.setdefault("taskbar_bar", {})["height"] = self._strip_height.value()
+        self._cfg.setdefault("titlebar", {})["width_mode"] = (
+            "wide" if self._width_wide.isChecked() else "compact"
+        )
         cfg_mod.save(self._cfg)
         self.accept()
