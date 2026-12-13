@@ -124,6 +124,7 @@ py -m pip install pyinstaller
 **Step 1 — Freeze:**
 ```powershell
 py -m PyInstaller ClaudeUsageBar.spec --clean
+py -m PyInstaller ClaudeUsageBar.spec --clean -y #if you get errors
 ```
 Output: `dist\ClaudeUsageBar\ClaudeUsageBar.exe` + all DLLs.
 
