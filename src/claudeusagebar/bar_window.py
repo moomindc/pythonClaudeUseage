@@ -5,15 +5,14 @@
 
 import ctypes
 from datetime import datetime
-from typing import Optional
 
-from PyQt6.QtCore import Qt, QPoint, QRect, QRectF, QTimer, pyqtSignal
+from PyQt6.QtCore import QPoint, QRect, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QApplication, QMenu, QWidget
 
 from . import config as cfg_mod
-from .bar_painter import BarState, paint_bar
 from . import win32
+from .bar_painter import BarState, paint_bar
 
 
 # _is_rdp
@@ -44,7 +43,7 @@ class BarWindow(QWidget):
         super().__init__()
         self._cfg = cfg
         self._state = BarState()
-        self._drag_origin: Optional[QPoint] = None
+        self._drag_origin: QPoint | None = None
         self._rdp = _is_rdp()
 
         self._setup_window()
@@ -62,7 +61,7 @@ class BarWindow(QWidget):
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
             | Qt.WindowType.WindowStaysOnTopHint
-            | Qt.WindowType.Tool          # keeps bar off the taskbar
+            | Qt.WindowType.Tool  # keeps bar off the taskbar
         )
         if not self._rdp:
             self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
@@ -99,7 +98,7 @@ class BarWindow(QWidget):
     # set_data
     # Receives fresh usage data from the main thread and repaints. A pct below zero
     # means "keep the last known fill level" (network error).
-    def set_data(self, pct: float, reset_at: Optional[datetime], error_text: Optional[str]) -> None:
+    def set_data(self, pct: float, reset_at: datetime | None, error_text: str | None) -> None:
         self._state.update(pct, reset_at, error_text)
         self.update()
 
@@ -108,8 +107,14 @@ class BarWindow(QWidget):
     # countdown/error text on the right, inside a 1px rounded border.
     def paintEvent(self, _event) -> None:  # noqa: N802
         p = QPainter(self)
-        paint_bar(p, QRectF(0, 0, self.width(), self.height()), self._state, self._cfg,
-                  style="full", rounded=not self._rdp)
+        paint_bar(
+            p,
+            QRectF(0, 0, self.width(), self.height()),
+            self._state,
+            self._cfg,
+            style="full",
+            rounded=not self._rdp,
+        )
         p.end()
 
     # --- Common view interface (see main.App) ---
@@ -173,9 +178,7 @@ class BarWindow(QWidget):
     # the window correctly relative to where it was grabbed.
     def mousePressEvent(self, e) -> None:  # noqa: N802
         if e.button() == Qt.MouseButton.LeftButton:
-            self._drag_origin = (
-                e.globalPosition().toPoint() - self.frameGeometry().topLeft()
-            )
+            self._drag_origin = e.globalPosition().toPoint() - self.frameGeometry().topLeft()
 
     # mouseMoveEvent
     # Moves the bar window to follow the mouse cursor while the left button is held

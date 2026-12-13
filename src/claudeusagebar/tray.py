@@ -18,8 +18,7 @@ def _build_icon() -> Image.Image:
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     d.ellipse([2, 2, size - 2, size - 2], fill=(0, 31, 91, 255))
-    d.arc([12, 12, size - 12, size - 12], start=50, end=310,
-          fill=(255, 255, 255, 255), width=6)
+    d.arc([12, 12, size - 12, size - 12], start=50, end=310, fill=(255, 255, 255, 255), width=6)
     return img
 
 
@@ -28,7 +27,7 @@ def _build_icon() -> Image.Image:
 # pystray's own thread, so they emit these signals instead of touching Qt widgets
 # directly — Qt automatically delivers the signals safely to the main thread.
 class _Signals(QObject):
-    toggle = pyqtSignal(bool)        # True = show, False = hide
+    toggle = pyqtSignal(bool)  # True = show, False = hide
     reconfigure = pyqtSignal()
     exit = pyqtSignal()
     toggle_triple = pyqtSignal()
@@ -101,9 +100,7 @@ class TrayIcon:
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Exit", _exit),
         )
-        self._icon = pystray.Icon(
-            "ClaudeUsageBar", _build_icon(), "Claude Usage Bar", menu
-        )
+        self._icon = pystray.Icon("ClaudeUsageBar", _build_icon(), "Claude Usage Bar", menu)
         threading.Thread(target=self._icon.run, daemon=True).start()
 
     # set_tooltip

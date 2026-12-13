@@ -28,8 +28,7 @@ def test_save_then_load_round_trips(isolated_config):
 
 
 def test_a_partial_file_is_merged_one_level_deep(isolated_config):
-    isolated_config.write_text(json.dumps({"window": {"x": 5}, "rag_mode": True}),
-                               encoding="utf-8")
+    isolated_config.write_text(json.dumps({"window": {"x": 5}, "rag_mode": True}), encoding="utf-8")
     cfg = cfg_mod.load()
     assert cfg["window"] == {"x": 5, "y": 10, "width": 123}
     assert cfg["rag_mode"] is True

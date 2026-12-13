@@ -44,9 +44,9 @@ class WizardDialog(QDialog):
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         self._stack = QStackedWidget()
-        self._stack.addWidget(self._page_welcome())   # 0
-        self._stack.addWidget(self._page_key())       # 1
-        self._stack.addWidget(self._page_done())      # 2
+        self._stack.addWidget(self._page_welcome())  # 0
+        self._stack.addWidget(self._page_key())  # 1
+        self._stack.addWidget(self._page_done())  # 2
         root.addWidget(self._stack)
 
     # ------------------------------------------------------------------ #
@@ -63,16 +63,20 @@ class WizardDialog(QDialog):
         lay.setSpacing(12)
 
         title = QLabel("Claude Usage Bar")
-        f = QFont(); f.setPointSize(15); f.setBold(True)
+        f = QFont()
+        f.setPointSize(15)
+        f.setBold(True)
         title.setFont(f)
         lay.addWidget(title)
 
-        lay.addWidget(QLabel(
-            "This tool shows a compact floating bar with your Claude.ai\n"
-            "5-hour session usage and time until the next reset.\n\n"
-            "Setup takes about 30 seconds — you'll paste one cookie value\n"
-            "from your browser."
-        ))
+        lay.addWidget(
+            QLabel(
+                "This tool shows a compact floating bar with your Claude.ai\n"
+                "5-hour session usage and time until the next reset.\n\n"
+                "Setup takes about 30 seconds — you'll paste one cookie value\n"
+                "from your browser."
+            )
+        )
         lay.addStretch()
 
         btn = QPushButton("Get Started  →")
@@ -95,7 +99,8 @@ class WizardDialog(QDialog):
         lay.setContentsMargins(24, 24, 24, 24)
         lay.setSpacing(8)
 
-        f = QFont(); f.setBold(True)
+        f = QFont()
+        f.setBold(True)
         hdr = QLabel("Paste your browser session key")
         hdr.setFont(f)
         lay.addWidget(hdr)
@@ -153,7 +158,7 @@ class WizardDialog(QDialog):
 
         self._test_btn.setEnabled(False)
         self._status.setText("Testing connection…")
-        QApplication.processEvents()   # flush the label update before blocking
+        QApplication.processEvents()  # flush the label update before blocking
 
         try:
             orgs = claude_client.get_organizations(key)
@@ -166,8 +171,7 @@ class WizardDialog(QDialog):
             org_id = org.get("uuid") or org.get("id") or org.get("org_id")
             if not org_id:
                 raise ValueError(
-                    f"Could not find an organization ID in the response.\n"
-                    f"Got: {list(org.keys())}"
+                    f"Could not find an organization ID in the response.\nGot: {list(org.keys())}"
                 )
             self._cfg["session_key"] = key
             self._cfg["org_id"] = org_id
@@ -199,16 +203,20 @@ class WizardDialog(QDialog):
         lay.setContentsMargins(24, 24, 24, 24)
         lay.setSpacing(12)
 
-        f = QFont(); f.setPointSize(15); f.setBold(True)
+        f = QFont()
+        f.setPointSize(15)
+        f.setBold(True)
         title = QLabel("All set!")
         title.setFont(f)
         lay.addWidget(title)
 
-        lay.addWidget(QLabel(
-            "Your session key has been saved.\n"
-            "The usage bar will appear in a moment.\n\n"
-            "Right-click the bar or the system tray icon to reconfigure."
-        ))
+        lay.addWidget(
+            QLabel(
+                "Your session key has been saved.\n"
+                "The usage bar will appear in a moment.\n\n"
+                "Right-click the bar or the system tray icon to reconfigure."
+            )
+        )
         lay.addStretch()
 
         btn = QPushButton("Start Monitoring")

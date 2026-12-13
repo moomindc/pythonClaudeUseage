@@ -26,14 +26,14 @@ _DEFAULTS: dict = {
     "reset_display": "countdown",
     "window": {"x": None, "y": 10, "width": 123},
     "colors": {
-        "fill": "#14532D",       # used-tokens portion of bar
-        "background": "#030A05", # unused-tokens portion of bar
-        "text": "#86EFAC",       # countdown and percentage text
+        "fill": "#14532D",  # used-tokens portion of bar
+        "background": "#030A05",  # unused-tokens portion of bar
+        "text": "#86EFAC",  # countdown and percentage text
     },
     "triple_session": {
         "enabled": False,
-        "work_start": "07:00",   # HH:MM local time — first session trigger of the day
-        "prompt": "Hi",          # message sent to claude.ai to activate each session
+        "work_start": "07:00",  # HH:MM local time — first session trigger of the day
+        "prompt": "Hi",  # message sent to claude.ai to activate each session
     },
     "notifications": {
         "enabled": True,
@@ -45,33 +45,39 @@ _DEFAULTS: dict = {
     # Display mode: "floating" (draggable bar), "taskbar" (thin strip above the
     # taskbar) or "titlebar" (docked into the title bar of every Claude window).
     "display_mode": "floating",
-    "taskbar_bar": {"height": 5},        # logical px, 1-20
+    "taskbar_bar": {"height": 5},  # logical px, 1-20
     "titlebar": {
-        "width_mode": "compact",         # "compact" (one caption button) | "wide"
-        "wide_width": 160,               # logical px used in wide mode
-        "gap": 2,                        # logical px between bar and minimise button
-        "bar_height_pct": 80,            # bar height as % of the title-bar height (desktop app)
+        "width_mode": "compact",  # "compact" (one caption button) | "wide"
+        "wide_width": 160,  # logical px used in wide mode
+        "gap": 2,  # logical px between bar and minimise button
+        "bar_height_pct": 80,  # bar height as % of the title-bar height (desktop app)
         "terminal_bar_height_pct": 100,  # same, for terminals (cmd / PowerShell / Windows Terminal)
-        "compact_width_pct": 75,         # compact width as % of one caption button
+        "compact_width_pct": 75,  # compact width as % of one caption button
         # The Claude desktop app draws its own title bar (DWM reports no caption
         # buttons), so its geometry is given here in logical px (scaled by DPI).
         # "reserve" skips the app's own button left of minimise (incognito ghost).
-        "desktop_app_geometry": {"top": 0, "height": 44, "button_width": 46,
-                                 "right_inset": 0, "reserve": 46},
+        "desktop_app_geometry": {
+            "top": 0,
+            "height": 44,
+            "button_width": 46,
+            "right_inset": 0,
+            "reserve": 46,
+        },
         "dock_desktop_app": True,
         "dock_terminals": True,
-        "require_active_tab": True,      # terminal title must look like Claude Code
-        "title_regex": r"^[^\w\s]\s",   # Claude Code title prefix: glyph + space
+        "require_active_tab": True,  # terminal title must look like Claude Code
+        "title_regex": r"^[^\w\s]\s",  # Claude Code title prefix: glyph + space
         "cli_process_names": ["claude.exe"],
         "terminal_classes": ["CASCADIA_HOSTING_WINDOW_CLASS", "ConsoleWindowClass"],
-        "class_overrides": {},           # {"<window class>": {"top":n,"height":n,"right_inset":n}}
+        "class_overrides": {},  # {"<window class>": {"top":n,"height":n,"right_inset":n}}
     },
 }
 
 
 # load
 # Reads the config file from disk and merges it with the defaults so every key is always
-# present. Every dict-valued default is merged one level deep with the saved values. If the file does not exist or cannot be read, the pure defaults are returned
+# present. Every dict-valued default is merged one level deep with the saved values.
+# If the file does not exist or cannot be read, the pure defaults are returned
 # so the app always gets a usable dictionary.
 def load() -> dict:
     if not CONFIG_FILE.exists():

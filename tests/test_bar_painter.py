@@ -1,6 +1,6 @@
 """bar_painter.py: the state, the colours and the text every view shares."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from claudeusagebar import config as cfg_mod
 from claudeusagebar.bar_painter import BarState, active_colors, reset_text, tooltip_text
@@ -24,19 +24,19 @@ def test_negative_pct_keeps_the_last_fill():
 
 def test_countdown_text():
     cfg = cfg_mod.load()
-    at = datetime.now(timezone.utc) + timedelta(hours=2, minutes=5, seconds=30)
+    at = datetime.now(UTC) + timedelta(hours=2, minutes=5, seconds=30)
     assert reset_text(cfg, at) == "Resets in 2h 05m"
 
 
 def test_clock_text():
     cfg = cfg_mod.load()
     cfg["reset_display"] = "clock"
-    assert reset_text(cfg, datetime.now(timezone.utc) + timedelta(hours=1)).startswith("Resets at ")
+    assert reset_text(cfg, datetime.now(UTC) + timedelta(hours=1)).startswith("Resets at ")
 
 
 def test_past_reset_and_unknown_reset():
     cfg = cfg_mod.load()
-    assert reset_text(cfg, datetime.now(timezone.utc) - timedelta(seconds=1)) == "resetting…"
+    assert reset_text(cfg, datetime.now(UTC) - timedelta(seconds=1)) == "resetting…"
     assert reset_text(cfg, None) is None
 
 

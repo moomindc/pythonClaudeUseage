@@ -129,13 +129,22 @@ PyInstaller statically scans the **build environment**, not just the imports. Be
 Extend the `excludes` list in the `Analysis(...)` block:
 
 ```python
-excludes=[
-    'PyQt6.QtWebEngineWidgets', 'PyQt6.QtWebEngineCore',
-    'PyQt6.QtMultimedia', 'PyQt6.QtSql', 'PyQt6.QtBluetooth', 'tkinter',
-    # --- added: unused leakage ---
-    'numpy', 'yaml', 'setuptools',
-    'PyQt6.QtPdf', 'PyQt6.QtPdfWidgets',
-],
+excludes = (
+    [
+        "PyQt6.QtWebEngineWidgets",
+        "PyQt6.QtWebEngineCore",
+        "PyQt6.QtMultimedia",
+        "PyQt6.QtSql",
+        "PyQt6.QtBluetooth",
+        "tkinter",
+        # --- added: unused leakage ---
+        "numpy",
+        "yaml",
+        "setuptools",
+        "PyQt6.QtPdf",
+        "PyQt6.QtPdfWidgets",
+    ],
+)
 ```
 
 For `opengl32sw.dll` and the `translations` folder, either delete them from `dist\ClaudeUsageBar\_internal\PyQt6\Qt6\bin` / `...\Qt6\translations` as a post-build step, or filter them out of `a.binaries`/`a.datas` in the spec.

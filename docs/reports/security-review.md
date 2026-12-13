@@ -36,6 +36,7 @@ The session key (e.g., `sk-ant-sid01-...`) is stored unencrypted in `config.json
 4. Consider using Windows Credential Manager (`python-keyring`) for credential storage:
    ```python
    import keyring
+
    keyring.set_password("ClaudeUsageBar", "session_key", session_key)
    session_key = keyring.get_password("ClaudeUsageBar", "session_key")
    ```
@@ -73,7 +74,8 @@ The config file is created with default permissions, which on Windows may allow 
    ```python
    import os
    import stat
-   
+
+
    def save(cfg: dict) -> None:
        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
@@ -101,14 +103,16 @@ The `requests.Session` relies on the standard certificate chain validation. Whil
    import requests
    from requests.adapters import HTTPAdapter
    from urllib3.util.ssl_ import create_urllib3_context
-   
+
+
    class PinningAdapter(HTTPAdapter):
        def init_poolmanager(self, *args, **kwargs):
            ctx = create_urllib3_context()
            ctx.check_hostname = True
            # Pin the public key hash of claude.ai's certificate
            super().init_poolmanager(*args, **kwargs)
-   
+
+
    s = requests.Session()
    s.mount("https://", PinningAdapter())
    ```
@@ -355,7 +359,8 @@ This works, but doesn't explicitly set `secure=True` or other cookie attributes.
 **Recommendation:**
 ```python
 s.cookies.set(
-    "sessionKey", session_key, 
+    "sessionKey",
+    session_key,
     domain="claude.ai",
     secure=True,  # Only send over HTTPS
     httponly=True,  # Not accessible to JavaScript (N/A for desktop, but good practice)

@@ -13,7 +13,7 @@
 import os
 import sys
 import tempfile
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 
@@ -57,7 +57,7 @@ def _check(cfg_mod, problems: list[str]) -> None:
     bar = BarWindow(cfg)
     # Aware, as the API returns it: a naive time raises inside paintEvent, which PyQt6
     # turns into a hard abort of the whole process.
-    bar.set_data(42.0, datetime.now(timezone.utc) + timedelta(hours=2), None)
+    bar.set_data(42.0, datetime.now(UTC) + timedelta(hours=2), None)
     image = bar.grab().toImage()
     if image.isNull() or image.width() == 0:
         problems.append("the floating bar rendered nothing")

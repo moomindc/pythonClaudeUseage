@@ -4,9 +4,8 @@
 # always click-through, and it hides while a full-screen app is in the foreground.
 
 import logging
-from typing import Optional
 
-from PyQt6.QtCore import Qt, QRectF, QTimer, pyqtSignal
+from PyQt6.QtCore import QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QWidget
 
@@ -41,7 +40,7 @@ class TaskbarBar(QWidget):
         self._rdp = _is_rdp()
         self._user_visible = True
         self._fullscreen = False
-        self._rect: Optional[tuple[int, int, int, int]] = None
+        self._rect: tuple[int, int, int, int] | None = None
 
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
@@ -124,7 +123,7 @@ class TaskbarBar(QWidget):
     # _compute_rect
     # Returns (x, y, w, h) in physical pixels for the strip, based on where the
     # taskbar is docked on the primary monitor (see spec §4.1).
-    def _compute_rect(self) -> Optional[tuple[int, int, int, int]]:
+    def _compute_rect(self) -> tuple[int, int, int, int] | None:
         mon, work, _ = win32.primary_monitor_rects()
         tb = win32.taskbar_hwnd()
         dpi = win32.dpi_for_window(tb) if tb else 96
@@ -199,6 +198,12 @@ class TaskbarBar(QWidget):
     def paintEvent(self, _event) -> None:  # noqa: N802
         p = QPainter(self)
         style = "full" if self._height_logical() >= _TEXT_MIN_HEIGHT else "strip"
-        paint_bar(p, QRectF(0, 0, self.width(), self.height()), self._state, self._cfg,
-                  style=style, rounded=False)
+        paint_bar(
+            p,
+            QRectF(0, 0, self.width(), self.height()),
+            self._state,
+            self._cfg,
+            style=style,
+            rounded=False,
+        )
         p.end()

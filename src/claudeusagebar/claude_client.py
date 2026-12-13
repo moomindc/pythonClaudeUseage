@@ -4,10 +4,9 @@
 # browser session cookie for authentication.
 
 import uuid as _uuid
+from datetime import datetime
 
 import requests
-from datetime import datetime
-from typing import Optional, Tuple
 
 # BASE and _HEADERS
 # The root URL and HTTP request headers that mimic a real browser visit. Claude.ai
@@ -66,9 +65,7 @@ def get_organizations(session_key: str) -> list:
 # Fetches the raw usage JSON for the given organisation from the claude.ai API. The
 # returned dict contains the five-hour window data that parse_usage then extracts.
 def get_usage(session_key: str, org_id: str) -> dict:
-    r = _session(session_key).get(
-        f"{BASE}/api/organizations/{org_id}/usage", timeout=10
-    )
+    r = _session(session_key).get(f"{BASE}/api/organizations/{org_id}/usage", timeout=10)
     if r.status_code in (401, 403):
         raise AuthError("Session key invalid or expired")
     r.raise_for_status()
@@ -130,10 +127,10 @@ def send_session_trigger(session_key: str, org_id: str, prompt: str = "Hi") -> N
 # Extracts the two values the app actually needs from the raw usage dictionary:
 # the current utilisation as a 0–100 float, and the UTC datetime when the five-hour
 # window resets. Returns None for reset_at if the value is absent or unparseable.
-def parse_usage(usage: dict) -> Tuple[float, Optional[datetime]]:
+def parse_usage(usage: dict) -> tuple[float, datetime | None]:
     five_hour = usage.get("five_hour") or {}
     pct = float(five_hour.get("utilization") or 0.0)
-    reset_at: Optional[datetime] = None
+    reset_at: datetime | None = None
     reset_str = five_hour.get("resets_at")
     if reset_str:
         try:

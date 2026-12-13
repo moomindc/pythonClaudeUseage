@@ -7,8 +7,19 @@ import pytest
 import claudeusagebar
 
 MODULES = [
-    "bar_painter", "bar_window", "claude_client", "config", "main", "notifier",
-    "selfcheck", "settings_dialog", "taskbar_bar", "titlebar_dock", "tray", "win32", "wizard",
+    "bar_painter",
+    "bar_window",
+    "claude_client",
+    "config",
+    "main",
+    "notifier",
+    "selfcheck",
+    "settings_dialog",
+    "taskbar_bar",
+    "titlebar_dock",
+    "tray",
+    "win32",
+    "wizard",
 ]
 
 

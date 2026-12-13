@@ -9,13 +9,12 @@ import logging
 import sys
 import threading
 from datetime import date, datetime, timedelta
-from typing import Optional
 
 from PyQt6.QtCore import QAbstractNativeEventFilter, QObject, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QApplication, QDialog
 
-from . import config as cfg_mod
 from . import claude_client
+from . import config as cfg_mod
 from .bar_window import BarWindow
 from .notifier import Notifier
 from .tray import TrayIcon
@@ -73,10 +72,16 @@ class _NativeEventFilter(QAbstractNativeEventFilter):
     def nativeEventFilter(self, event_type, message):  # noqa: N802
         if event_type == b"windows_generic_MSG":
             msg = ctypes.wintypes.MSG.from_address(int(message))
-            if msg.message == self._WM_POWERBROADCAST and msg.wParam == self._PBT_APMRESUMEAUTOMATIC:
+            if (
+                msg.message == self._WM_POWERBROADCAST
+                and msg.wParam == self._PBT_APMRESUMEAUTOMATIC
+            ):
                 self._on_resume()
-            elif msg.message in (self._WM_SETTINGCHANGE, self._WM_DISPLAYCHANGE,
-                                 self._taskbar_created) and not self._pending:
+            elif (
+                msg.message
+                in (self._WM_SETTINGCHANGE, self._WM_DISPLAYCHANGE, self._taskbar_created)
+                and not self._pending
+            ):
                 self._pending = True
                 QTimer.singleShot(250, self._fire_display_change)
         return False, 0
@@ -99,21 +104,21 @@ class App:
         self._qt.setQuitOnLastWindowClosed(False)
         self._cfg = cfg_mod.load()
         self._bridge = _Bridge()
-        self._view = None          # the active display-mode view (see _create_view)
+        self._view = None  # the active display-mode view (see _create_view)
         self._view_mode: str = ""
         self._user_visible = True
         # Last data received, replayed into a freshly created view on mode switch
         self._last_pct: float = 0.0
         self._last_reset_at = None
         self._last_error = None
-        self._tray: Optional[TrayIcon] = None
-        self._timer: Optional[QTimer] = None
-        self._sched_timer: Optional[QTimer] = None
+        self._tray: TrayIcon | None = None
+        self._timer: QTimer | None = None
+        self._sched_timer: QTimer | None = None
         self._triggered_today: dict[int, date] = {}
         self._alive = True
         self._current_interval_ms: int = 0
-        self._native_filter: Optional[_NativeEventFilter] = None
-        self._notifier: Optional[Notifier] = None
+        self._native_filter: _NativeEventFilter | None = None
+        self._notifier: Notifier | None = None
 
     # run
     # The main startup sequence. Shows the setup wizard if credentials are missing,
@@ -154,9 +159,11 @@ class App:
     def _create_view(self, mode: str):
         if mode == "taskbar":
             from .taskbar_bar import TaskbarBar
+
             return TaskbarBar(self._cfg)
         if mode == "titlebar":
             from .titlebar_dock import TitlebarDock
+
             return TitlebarDock(self._cfg)
         bar = BarWindow(self._cfg)
         bar.show()
@@ -211,7 +218,7 @@ class App:
         self._timer.timeout.connect(self._spawn_fetch)
         self._timer.start(interval_ms)
         self._current_interval_ms = interval_ms
-        self._spawn_fetch()   # immediate first fetch
+        self._spawn_fetch()  # immediate first fetch
 
     # _base_interval_ms
     # Returns the configured polling interval in milliseconds.
@@ -400,6 +407,7 @@ class App:
     # restarts the polling and session-schedule timers.
     def _on_settings(self) -> None:
         from .settings_dialog import SettingsDialog
+
         dlg = SettingsDialog(self._cfg)
         if dlg.exec() == _ACCEPTED:
             self._cfg = cfg_mod.load()
@@ -463,7 +471,7 @@ class App:
 # Entry point for `python -m claudeusagebar`, the console script and the frozen exe.
 # `--selfcheck` is the packaging smoke test (see selfcheck.py): it never reads the
 # real config or session key, writes no log and makes no network call.
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if "--selfcheck" in args:
         from .selfcheck import run

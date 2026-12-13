@@ -12,7 +12,6 @@
 import logging
 import re
 import time
-from typing import Optional
 
 from PyQt6.QtCore import QObject, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QPainter
@@ -52,11 +51,11 @@ _SNAPSHOT_MAX_AGE = 10.0
 
 class ClaudeWindowFinder:
     def __init__(self) -> None:
-        self._pid_cache: dict[int, int] = {}       # cli pid -> terminal hwnd (0 = none)
+        self._pid_cache: dict[int, int] = {}  # cli pid -> terminal hwnd (0 = none)
         self._can_attach = not win32.has_own_console()
         self._procs: dict[int, tuple[int, str]] = {}
         self._procs_time = 0.0
-        self._exe_cache: dict[int, str] = {}       # pid -> exe for GUI windows not in snapshot
+        self._exe_cache: dict[int, str] = {}  # pid -> exe for GUI windows not in snapshot
 
     # find
     # Returns {hwnd: kind} for all candidate Claude windows (before visibility and
@@ -70,11 +69,12 @@ class ClaudeWindowFinder:
             self._exe_cache = {}
         procs = self._procs
         cli_names = {n.lower() for n in tcfg.get("cli_process_names", ["claude.exe"])}
-        term_classes = set(tcfg.get("terminal_classes",
-                                    ["CASCADIA_HOSTING_WINDOW_CLASS", "ConsoleWindowClass"]))
+        term_classes = set(
+            tcfg.get("terminal_classes", ["CASCADIA_HOSTING_WINDOW_CLASS", "ConsoleWindowClass"])
+        )
 
         result: dict[int, str] = {}
-        consoles: dict[int, tuple[int, str]] = {}   # root pid -> (console hwnd, class)
+        consoles: dict[int, tuple[int, str]] = {}  # root pid -> (console hwnd, class)
         gui_pids: set[int] = set()
 
         for hwnd in win32.enum_windows():
@@ -158,6 +158,7 @@ class ClaudeWindowFinder:
 
 # ====================================================================== geometry
 
+
 # caption_geometry
 # Returns (caption-button rect in screen px, dpi, reserve px) for a target window, or
 # None when the window has no usable caption (e.g. F11 full-screen terminal).
@@ -165,8 +166,9 @@ class ClaudeWindowFinder:
 # app's incognito button). Order of preference: per-class override, the desktop-app
 # profile, DWM caption-button bounds, then standard system metrics. All configured
 # sizes are logical px and are scaled by the target window's DPI (100/125/150 %...).
-def caption_geometry(hwnd: int, cfg: dict, kind: str = KIND_TERMINAL
-                     ) -> Optional[tuple[tuple[int, int, int, int], int, int]]:
+def caption_geometry(
+    hwnd: int, cfg: dict, kind: str = KIND_TERMINAL
+) -> tuple[tuple[int, int, int, int], int, int] | None:
     win = win32.window_rect(hwnd)
     if not win:
         return None
@@ -210,8 +212,9 @@ def _pct(v, default: float = 100) -> float:
 
 # overlay_rect
 # Computes the overlay's (x, y, w, h) in physical px, or None if it shouldn't show.
-def overlay_rect(hwnd: int, cfg: dict, kind: str = KIND_TERMINAL
-                 ) -> Optional[tuple[int, int, int, int]]:
+def overlay_rect(
+    hwnd: int, cfg: dict, kind: str = KIND_TERMINAL
+) -> tuple[int, int, int, int] | None:
     geo = caption_geometry(hwnd, cfg, kind)
     if not geo:
         return None
@@ -237,10 +240,11 @@ def overlay_rect(hwnd: int, cfg: dict, kind: str = KIND_TERMINAL
 # pixels at fractional scaling (125 %, 150 %), so exact equality would make us call
 # SetWindowPos on every reconcile.
 def _close(a, b) -> bool:
-    return bool(a) and all(abs(p - q) <= 1 for p, q in zip(a, b))
+    return bool(a) and all(abs(p - q) <= 1 for p, q in zip(a, b, strict=False))
 
 
 # ====================================================================== overlay
+
 
 # TitlebarOverlay
 # The small bar drawn over one target's title bar. It never takes focus. Left-drag
@@ -254,7 +258,7 @@ class TitlebarOverlay(QWidget):
         super().__init__()
         self.target = target
         self.kind = kind
-        self._state = state          # shared with the dock, updated in place
+        self._state = state  # shared with the dock, updated in place
         self._cfg = cfg
         self._rdp = rdp
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Tool)
@@ -296,10 +300,16 @@ class TitlebarOverlay(QWidget):
         rect = QRectF(0, (h - bar_h) // 2, w, bar_h)
         wide = tcfg.get("width_mode", "compact") == "wide"
         p = QPainter(self)
-        paint_bar(p, rect, self._state, self._cfg,
-                  style="full" if wide else "compact",
-                  rounded=not self._rdp, radius=3.0,
-                  font_px=max(8, min(round(bar_h * 0.55), 15)))
+        paint_bar(
+            p,
+            rect,
+            self._state,
+            self._cfg,
+            style="full" if wide else "compact",
+            rounded=not self._rdp,
+            radius=3.0,
+            font_px=max(8, min(round(bar_h * 0.55), 15)),
+        )
         p.end()
 
     def mousePressEvent(self, e) -> None:  # noqa: N802
@@ -323,6 +333,7 @@ class TitlebarOverlay(QWidget):
 
 # ====================================================================== the view
 
+
 # TitlebarDock
 # The display-mode view. Keeps one overlay per visible Claude window, positioned just
 # left of the caption buttons and stacked directly above its target in z-order.
@@ -335,7 +346,7 @@ class TitlebarDock(QObject):
         (win32.EVENT_SYSTEM_FOREGROUND, win32.EVENT_SYSTEM_FOREGROUND),
         (win32.EVENT_SYSTEM_MOVESIZEEND, win32.EVENT_SYSTEM_MOVESIZEEND),
         (win32.EVENT_SYSTEM_MINIMIZESTART, win32.EVENT_SYSTEM_MINIMIZEEND),
-        (win32.EVENT_OBJECT_DESTROY, win32.EVENT_OBJECT_REORDER),   # destroy/show/hide/reorder
+        (win32.EVENT_OBJECT_DESTROY, win32.EVENT_OBJECT_REORDER),  # destroy/show/hide/reorder
         (win32.EVENT_OBJECT_NAMECHANGE, win32.EVENT_OBJECT_NAMECHANGE),
         (win32.EVENT_OBJECT_CLOAKED, win32.EVENT_OBJECT_UNCLOAKED),
     ]
@@ -348,8 +359,8 @@ class TitlebarDock(QObject):
         self._rdp = _is_rdp()
         self._user_visible = True
         self._finder = ClaudeWindowFinder()
-        self._targets: dict[int, str] = {}                 # hwnd -> kind
-        self._overlays: dict[int, TitlebarOverlay] = {}    # target hwnd -> overlay
+        self._targets: dict[int, str] = {}  # hwnd -> kind
+        self._overlays: dict[int, TitlebarOverlay] = {}  # target hwnd -> overlay
         self._overlay_hwnds: set[int] = set()
         self._title_re = self._compile_regex()
         self._term_classes = set(cfg.get("titlebar", {}).get("terminal_classes", []))
@@ -476,8 +487,9 @@ class TitlebarDock(QObject):
         elif event == win32.EVENT_OBJECT_NAMECHANGE and not self._quick_rescan.isActive():
             # A terminal whose title just took Claude Code's "<glyph> <topic>" form
             # probably started a session: rescan now rather than on the next cycle.
-            if (win32.class_name(hwnd) in self._term_classes
-                    and self._title_re.search(win32.window_text(hwnd))):
+            if win32.class_name(hwnd) in self._term_classes and self._title_re.search(
+                win32.window_text(hwnd)
+            ):
                 self._quick_rescan.start()
 
     def _schedule(self) -> None:
@@ -549,6 +561,6 @@ class TitlebarDock(QObject):
 
         if _close(win32.window_rect(ov.hwnd), (x, y, x + w, y + h)):
             if flags & win32.SWP_NOZORDER:
-                return                                  # nothing to do
+                return  # nothing to do
             flags |= win32.SWP_NOMOVE | win32.SWP_NOSIZE
         win32.set_window_pos(ov.hwnd, insert_after, x, y, w, h, flags)

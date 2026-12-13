@@ -7,7 +7,7 @@
 import ctypes
 import ctypes.wintypes as wt
 import logging
-from typing import Callable, Optional
+from collections.abc import Callable
 
 log = logging.getLogger(__name__)
 
@@ -94,29 +94,48 @@ INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
 
 # ---------------------------------------------------------------- structures
 
+
 class MONITORINFO(ctypes.Structure):
-    _fields_ = [("cbSize", wt.DWORD), ("rcMonitor", wt.RECT),
-                ("rcWork", wt.RECT), ("dwFlags", wt.DWORD)]
+    _fields_ = [
+        ("cbSize", wt.DWORD),
+        ("rcMonitor", wt.RECT),
+        ("rcWork", wt.RECT),
+        ("dwFlags", wt.DWORD),
+    ]
 
 
 class APPBARDATA(ctypes.Structure):
-    _fields_ = [("cbSize", wt.DWORD), ("hWnd", HWND), ("uCallbackMessage", wt.UINT),
-                ("uEdge", wt.UINT), ("rc", wt.RECT), ("lParam", wt.LPARAM)]
+    _fields_ = [
+        ("cbSize", wt.DWORD),
+        ("hWnd", HWND),
+        ("uCallbackMessage", wt.UINT),
+        ("uEdge", wt.UINT),
+        ("rc", wt.RECT),
+        ("lParam", wt.LPARAM),
+    ]
 
 
 class PROCESSENTRY32W(ctypes.Structure):
-    _fields_ = [("dwSize", wt.DWORD), ("cntUsage", wt.DWORD),
-                ("th32ProcessID", wt.DWORD), ("th32DefaultHeapID", ctypes.c_size_t),
-                ("th32ModuleID", wt.DWORD), ("cntThreads", wt.DWORD),
-                ("th32ParentProcessID", wt.DWORD), ("pcPriClassBase", wt.LONG),
-                ("dwFlags", wt.DWORD), ("szExeFile", wt.WCHAR * 260)]
+    _fields_ = [
+        ("dwSize", wt.DWORD),
+        ("cntUsage", wt.DWORD),
+        ("th32ProcessID", wt.DWORD),
+        ("th32DefaultHeapID", ctypes.c_size_t),
+        ("th32ModuleID", wt.DWORD),
+        ("cntThreads", wt.DWORD),
+        ("th32ParentProcessID", wt.DWORD),
+        ("pcPriClassBase", wt.LONG),
+        ("dwFlags", wt.DWORD),
+        ("szExeFile", wt.WCHAR * 260),
+    ]
 
 
 # ---------------------------------------------------------------- prototypes
 
 WNDENUMPROC = ctypes.WINFUNCTYPE(wt.BOOL, HWND, wt.LPARAM)
-WINEVENTPROC = ctypes.WINFUNCTYPE(None, wt.HANDLE, wt.DWORD, HWND, wt.LONG,
-                                  wt.LONG, wt.DWORD, wt.DWORD)
+WINEVENTPROC = ctypes.WINFUNCTYPE(
+    None, wt.HANDLE, wt.DWORD, HWND, wt.LONG, wt.LONG, wt.DWORD, wt.DWORD
+)
 
 
 def _proto(dll, name, restype, *argtypes):
@@ -133,51 +152,88 @@ _IsIconic = _proto(user32, "IsIconic", wt.BOOL, HWND)
 _GetClassNameW = _proto(user32, "GetClassNameW", ctypes.c_int, HWND, wt.LPWSTR, ctypes.c_int)
 _GetWindowTextW = _proto(user32, "GetWindowTextW", ctypes.c_int, HWND, wt.LPWSTR, ctypes.c_int)
 _GetWindowTextLengthW = _proto(user32, "GetWindowTextLengthW", ctypes.c_int, HWND)
-_GetWindowThreadProcessId = _proto(user32, "GetWindowThreadProcessId", wt.DWORD,
-                                   HWND, ctypes.POINTER(wt.DWORD))
+_GetWindowThreadProcessId = _proto(
+    user32, "GetWindowThreadProcessId", wt.DWORD, HWND, ctypes.POINTER(wt.DWORD)
+)
 _GetWindow = _proto(user32, "GetWindow", HWND, HWND, wt.UINT)
 _GetWindowRect = _proto(user32, "GetWindowRect", wt.BOOL, HWND, ctypes.POINTER(wt.RECT))
 _GetWindowLongPtrW = _proto(user32, "GetWindowLongPtrW", LONG_PTR, HWND, ctypes.c_int)
 _SetWindowLongPtrW = _proto(user32, "SetWindowLongPtrW", LONG_PTR, HWND, ctypes.c_int, LONG_PTR)
-_SetWindowPos = _proto(user32, "SetWindowPos", wt.BOOL, HWND, HWND,
-                       ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wt.UINT)
+_SetWindowPos = _proto(
+    user32,
+    "SetWindowPos",
+    wt.BOOL,
+    HWND,
+    HWND,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int,
+    wt.UINT,
+)
 _GetForegroundWindow = _proto(user32, "GetForegroundWindow", HWND)
 _GetDpiForWindow = _proto(user32, "GetDpiForWindow", wt.UINT, HWND)
-_GetSystemMetricsForDpi = _proto(user32, "GetSystemMetricsForDpi", ctypes.c_int,
-                                 ctypes.c_int, wt.UINT)
+_GetSystemMetricsForDpi = _proto(
+    user32, "GetSystemMetricsForDpi", ctypes.c_int, ctypes.c_int, wt.UINT
+)
 _MonitorFromWindow = _proto(user32, "MonitorFromWindow", wt.HMONITOR, HWND, wt.DWORD)
 _MonitorFromPoint = _proto(user32, "MonitorFromPoint", wt.HMONITOR, wt.POINT, wt.DWORD)
-_GetMonitorInfoW = _proto(user32, "GetMonitorInfoW", wt.BOOL, wt.HMONITOR,
-                          ctypes.POINTER(MONITORINFO))
+_GetMonitorInfoW = _proto(
+    user32, "GetMonitorInfoW", wt.BOOL, wt.HMONITOR, ctypes.POINTER(MONITORINFO)
+)
 _FindWindowW = _proto(user32, "FindWindowW", HWND, wt.LPCWSTR, wt.LPCWSTR)
 _ReleaseCapture = _proto(user32, "ReleaseCapture", wt.BOOL)
 _PostMessageW = _proto(user32, "PostMessageW", wt.BOOL, HWND, wt.UINT, wt.WPARAM, wt.LPARAM)
 _RegisterWindowMessageW = _proto(user32, "RegisterWindowMessageW", wt.UINT, wt.LPCWSTR)
-_SetWinEventHook = _proto(user32, "SetWinEventHook", wt.HANDLE, wt.DWORD, wt.DWORD,
-                          wt.HMODULE, WINEVENTPROC, wt.DWORD, wt.DWORD, wt.DWORD)
+_SetWinEventHook = _proto(
+    user32,
+    "SetWinEventHook",
+    wt.HANDLE,
+    wt.DWORD,
+    wt.DWORD,
+    wt.HMODULE,
+    WINEVENTPROC,
+    wt.DWORD,
+    wt.DWORD,
+    wt.DWORD,
+)
 _UnhookWinEvent = _proto(user32, "UnhookWinEvent", wt.BOOL, wt.HANDLE)
 _GetCursorPos = _proto(user32, "GetCursorPos", wt.BOOL, ctypes.POINTER(wt.POINT))
-_SetLayeredWindowAttributes = _proto(user32, "SetLayeredWindowAttributes", wt.BOOL,
-                                     HWND, wt.DWORD, ctypes.c_ubyte, wt.DWORD)
+_SetLayeredWindowAttributes = _proto(
+    user32, "SetLayeredWindowAttributes", wt.BOOL, HWND, wt.DWORD, ctypes.c_ubyte, wt.DWORD
+)
 
-_DwmGetWindowAttribute = _proto(dwmapi, "DwmGetWindowAttribute", ctypes.c_long,
-                                HWND, wt.DWORD, ctypes.c_void_p, wt.DWORD)
+_DwmGetWindowAttribute = _proto(
+    dwmapi, "DwmGetWindowAttribute", ctypes.c_long, HWND, wt.DWORD, ctypes.c_void_p, wt.DWORD
+)
 
-_SHAppBarMessage = _proto(shell32, "SHAppBarMessage", ctypes.c_size_t,
-                          wt.DWORD, ctypes.POINTER(APPBARDATA))
-_SHQueryUserNotificationState = _proto(shell32, "SHQueryUserNotificationState",
-                                       ctypes.c_long, ctypes.POINTER(ctypes.c_int))
+_SHAppBarMessage = _proto(
+    shell32, "SHAppBarMessage", ctypes.c_size_t, wt.DWORD, ctypes.POINTER(APPBARDATA)
+)
+_SHQueryUserNotificationState = _proto(
+    shell32, "SHQueryUserNotificationState", ctypes.c_long, ctypes.POINTER(ctypes.c_int)
+)
 
-_CreateToolhelp32Snapshot = _proto(kernel32, "CreateToolhelp32Snapshot", wt.HANDLE,
-                                   wt.DWORD, wt.DWORD)
-_Process32FirstW = _proto(kernel32, "Process32FirstW", wt.BOOL, wt.HANDLE,
-                          ctypes.POINTER(PROCESSENTRY32W))
-_Process32NextW = _proto(kernel32, "Process32NextW", wt.BOOL, wt.HANDLE,
-                         ctypes.POINTER(PROCESSENTRY32W))
+_CreateToolhelp32Snapshot = _proto(
+    kernel32, "CreateToolhelp32Snapshot", wt.HANDLE, wt.DWORD, wt.DWORD
+)
+_Process32FirstW = _proto(
+    kernel32, "Process32FirstW", wt.BOOL, wt.HANDLE, ctypes.POINTER(PROCESSENTRY32W)
+)
+_Process32NextW = _proto(
+    kernel32, "Process32NextW", wt.BOOL, wt.HANDLE, ctypes.POINTER(PROCESSENTRY32W)
+)
 _CloseHandle = _proto(kernel32, "CloseHandle", wt.BOOL, wt.HANDLE)
 _OpenProcess = _proto(kernel32, "OpenProcess", wt.HANDLE, wt.DWORD, wt.BOOL, wt.DWORD)
-_QueryFullProcessImageNameW = _proto(kernel32, "QueryFullProcessImageNameW", wt.BOOL,
-                                     wt.HANDLE, wt.DWORD, wt.LPWSTR, ctypes.POINTER(wt.DWORD))
+_QueryFullProcessImageNameW = _proto(
+    kernel32,
+    "QueryFullProcessImageNameW",
+    wt.BOOL,
+    wt.HANDLE,
+    wt.DWORD,
+    wt.LPWSTR,
+    ctypes.POINTER(wt.DWORD),
+)
 _GetConsoleWindow = _proto(kernel32, "GetConsoleWindow", HWND)
 _AttachConsole = _proto(kernel32, "AttachConsole", wt.BOOL, wt.DWORD)
 _FreeConsole = _proto(kernel32, "FreeConsole", wt.BOOL)
@@ -185,7 +241,7 @@ _FreeConsole = _proto(kernel32, "FreeConsole", wt.BOOL)
 
 # ---------------------------------------------------------------- helpers
 
-Rect = tuple[int, int, int, int]   # left, top, right, bottom (physical px)
+Rect = tuple[int, int, int, int]  # left, top, right, bottom (physical px)
 
 
 def _r(rc: wt.RECT) -> Rect:
@@ -220,7 +276,7 @@ def is_minimized(hwnd: int) -> bool:
     return bool(_IsIconic(hwnd))
 
 
-_class_buf = ctypes.create_unicode_buffer(256)   # reused: only called on the main thread
+_class_buf = ctypes.create_unicode_buffer(256)  # reused: only called on the main thread
 
 
 def class_name(hwnd: int) -> str:
@@ -251,7 +307,7 @@ def prev_window(hwnd: int) -> int:
     return h(_GetWindow(hwnd, GW_HWNDPREV))
 
 
-def window_rect(hwnd: int) -> Optional[Rect]:
+def window_rect(hwnd: int) -> Rect | None:
     rc = wt.RECT()
     return _r(rc) if _GetWindowRect(hwnd, ctypes.byref(rc)) else None
 
@@ -280,8 +336,9 @@ def make_click_through(hwnd: int, opaque_layer: bool) -> None:
         _SetLayeredWindowAttributes(hwnd, 0, 255, 0x2)  # LWA_ALPHA
 
 
-def set_window_pos(hwnd: int, insert_after: int, x: int, y: int, w: int, hgt: int,
-                   flags: int) -> bool:
+def set_window_pos(
+    hwnd: int, insert_after: int, x: int, y: int, w: int, hgt: int, flags: int
+) -> bool:
     return bool(_SetWindowPos(hwnd, insert_after, x, y, w, hgt, flags))
 
 
@@ -311,18 +368,18 @@ def metric_for_dpi(index: int, dpi: int) -> int:
     return _GetSystemMetricsForDpi(index, dpi)
 
 
-def _dwm_rect(hwnd: int, attr: int) -> Optional[Rect]:
+def _dwm_rect(hwnd: int, attr: int) -> Rect | None:
     rc = wt.RECT()
     hr = _DwmGetWindowAttribute(hwnd, attr, ctypes.byref(rc), ctypes.sizeof(rc))
     return _r(rc) if hr == 0 else None
 
 
-def extended_frame_bounds(hwnd: int) -> Optional[Rect]:
+def extended_frame_bounds(hwnd: int) -> Rect | None:
     """Visible frame rect (excludes the invisible resize borders), screen coords."""
     return _dwm_rect(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS)
 
 
-def caption_button_bounds(hwnd: int) -> Optional[Rect]:
+def caption_button_bounds(hwnd: int) -> Rect | None:
     """Min/max/close button area, relative to the window rect."""
     return _dwm_rect(hwnd, DWMWA_CAPTION_BUTTON_BOUNDS)
 
@@ -358,7 +415,7 @@ def taskbar_hwnd() -> int:
     return h(_FindWindowW("Shell_TrayWnd", None))
 
 
-def taskbar_pos() -> Optional[tuple[Rect, int]]:
+def taskbar_pos() -> tuple[Rect, int] | None:
     """(taskbar rect, edge ABE_*) of the main taskbar, or None."""
     abd = APPBARDATA()
     abd.cbSize = ctypes.sizeof(abd)
@@ -400,6 +457,7 @@ def _make_lparam(x: int, y: int) -> int:
 
 
 # ---------------------------------------------------------------- processes
+
 
 def process_snapshot() -> dict[int, tuple[int, str]]:
     """{pid: (parent pid, lower-case exe name)} for every running process."""
@@ -451,6 +509,7 @@ def console_window_of(pid: int) -> int:
 
 # ---------------------------------------------------------------- WinEvent hooks
 
+
 class WinEventHooks:
     """Owns a set of out-of-context WinEvent hooks that all call one Python callback
     as callback(event, hwnd, id_object, id_child). Must be created on a thread with a
@@ -465,15 +524,22 @@ class WinEventHooks:
             except Exception:  # exceptions in ctypes callbacks are otherwise lost
                 log.exception("WinEvent callback failed")
 
-        self._proc = WINEVENTPROC(_cb)   # keep a reference or it is garbage-collected
+        self._proc = WINEVENTPROC(_cb)  # keep a reference or it is garbage-collected
         self._hooks: dict[tuple, int] = {}
 
     def hook(self, ev_min: int, ev_max: int, pid: int = 0) -> None:
         key = (ev_min, ev_max, pid)
         if key in self._hooks:
             return
-        hk = _SetWinEventHook(ev_min, ev_max, None, self._proc, pid, 0,
-                              WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS)
+        hk = _SetWinEventHook(
+            ev_min,
+            ev_max,
+            None,
+            self._proc,
+            pid,
+            0,
+            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+        )
         if hk:
             self._hooks[key] = hk
         else:

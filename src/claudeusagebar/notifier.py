@@ -4,9 +4,8 @@
 # are required — Qt maps showMessage() to native Windows Action Center toasts on Win10/11.
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from io import BytesIO
-from typing import Optional
 
 from PIL import Image
 from PyQt6.QtGui import QIcon, QPixmap
@@ -30,7 +29,7 @@ class Notifier:
     def __init__(self, cfg: dict) -> None:
         self._cfg = cfg
         self._fired: set[int] = set()
-        self._prev_pct: float = -1.0          # -1 = no data received yet
+        self._prev_pct: float = -1.0  # -1 = no data received yet
         self._tray = QSystemTrayIcon(_transparent_icon())
         if QSystemTrayIcon.isSystemTrayAvailable():
             self._tray.show()
@@ -38,7 +37,7 @@ class Notifier:
     # check
     # Called on the main thread after every successful usage fetch. Fires a notification
     # the first time each threshold is crossed upward and detects session resets.
-    def check(self, pct: float, reset_at: Optional[datetime]) -> None:
+    def check(self, pct: float, reset_at: datetime | None) -> None:
         if not self._cfg.get("notifications", {}).get("enabled", True):
             return
         if pct < 0:
@@ -70,13 +69,11 @@ class Notifier:
 
     def _toast(self, title: str, message: str) -> None:
         log.info("Notification: %s — %s", title, message)
-        self._tray.showMessage(
-            title, message, QSystemTrayIcon.MessageIcon.Information, 8000
-        )
+        self._tray.showMessage(title, message, QSystemTrayIcon.MessageIcon.Information, 8000)
 
 
 def _fmt_remaining(reset_at: datetime) -> str:
-    remaining = (reset_at - datetime.now(timezone.utc)).total_seconds()
+    remaining = (reset_at - datetime.now(UTC)).total_seconds()
     if remaining <= 0:
         return "soon"
     hh = int(remaining) // 3600

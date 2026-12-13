@@ -1,4 +1,3 @@
-from . import config as cfg_mod
 from PyQt6.QtCore import Qt, QTime
 from PyQt6.QtGui import QColor, QFont
 from PyQt6.QtWidgets import (
@@ -17,6 +16,8 @@ from PyQt6.QtWidgets import (
     QTimeEdit,
     QVBoxLayout,
 )
+
+from . import config as cfg_mod
 
 
 class SettingsDialog(QDialog):
@@ -45,14 +46,24 @@ class SettingsDialog(QDialog):
 
         # Left: General
         left.addWidget(self._section_header("General"))
-        left.addLayout(self._row_spinbox(
-            "Poll interval (minutes)", "poll_interval_minutes",
-            1, 60, self._cfg.get("poll_interval_minutes", 5),
-        ))
-        left.addLayout(self._row_spinbox(
-            "Bar width (pixels)", "window_width",
-            50, 400, self._cfg.get("window", {}).get("width", 123),
-        ))
+        left.addLayout(
+            self._row_spinbox(
+                "Poll interval (minutes)",
+                "poll_interval_minutes",
+                1,
+                60,
+                self._cfg.get("poll_interval_minutes", 5),
+            )
+        )
+        left.addLayout(
+            self._row_spinbox(
+                "Bar width (pixels)",
+                "window_width",
+                50,
+                400,
+                self._cfg.get("window", {}).get("width", 123),
+            )
+        )
         left.addLayout(self._row_reset_display())
 
         left.addWidget(self._separator())
@@ -310,9 +321,7 @@ class SettingsDialog(QDialog):
         self._opacity_slider.setFixedWidth(75)
         self._opacity_label = QLabel(f"{self._opacity_slider.value()}%")
         self._opacity_label.setFixedWidth(35)
-        self._opacity_slider.valueChanged.connect(
-            lambda v: self._opacity_label.setText(f"{v}%")
-        )
+        self._opacity_slider.valueChanged.connect(lambda v: self._opacity_label.setText(f"{v}%"))
         opacity_row.addWidget(self._opacity_slider)
         opacity_row.addWidget(self._opacity_label)
         col.addLayout(opacity_row)

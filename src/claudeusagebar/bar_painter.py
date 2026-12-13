@@ -4,10 +4,9 @@
 # formatting stay identical everywhere.
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
-from PyQt6.QtCore import Qt, QRectF
+from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
 
 # _GREY
@@ -26,8 +25,8 @@ _RED_TEXT = "#FCA5A5"
 @dataclass
 class BarState:
     pct: float = 0.0
-    reset_at: Optional[datetime] = None
-    error_text: Optional[str] = None
+    reset_at: datetime | None = None
+    error_text: str | None = None
 
     # update
     # Applies a new reading. pct below zero means "keep the last known fill level"
@@ -61,10 +60,10 @@ def active_colors(cfg: dict, pct: float) -> tuple[QColor, QColor]:
 # reset_text
 # Formats the reset countdown ("Resets in 2h 05m") or clock time ("Resets at 14:30")
 # according to the reset_display setting. Returns None when no reset time is known.
-def reset_text(cfg: dict, reset_at: Optional[datetime]) -> Optional[str]:
+def reset_text(cfg: dict, reset_at: datetime | None) -> str | None:
     if reset_at is None:
         return None
-    remaining = (reset_at - datetime.now(timezone.utc)).total_seconds()
+    remaining = (reset_at - datetime.now(UTC)).total_seconds()
     if remaining <= 0:
         return "resetting…"
     if cfg.get("reset_display", "countdown") == "clock":
@@ -98,7 +97,7 @@ def paint_bar(
     style: str = "full",
     rounded: bool = True,
     radius: float = 4.0,
-    font_px: Optional[int] = None,
+    font_px: int | None = None,
 ) -> None:
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
     x, y, w, h = rect.x(), rect.y(), rect.width(), rect.height()
