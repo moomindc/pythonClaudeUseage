@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "claudeusagebar"
+dynamic = ["version"]            # src/claudeusagebar/__init__.py is the only place the version lives
+description = "Claude.ai session usage as a slim Windows progress bar with a reset countdown"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Dan Couchman" }]
+dependencies = [
+    "PyQt6>=6.6.0",       # GUI: frameless window, custom paint
+    "requests>=2.31.0",   # HTTP calls to the claude.ai usage endpoint
+    "pystray>=0.19.5",    # system tray icon (no pywin32 needed)
+    "Pillow>=10.0.0",     # tray icon drawing, used by pystray
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+build = ["pyinstaller>=6.10"]    # release machine only; not needed to run or test
+
+[project.gui-scripts]
+claudeusagebar = "claudeusagebar.main:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "claudeusagebar.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+claudeusagebar = ["resources/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]             # tests run from a checkout even when it isn't pip-installed
+addopts = "-q --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]

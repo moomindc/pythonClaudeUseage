@@ -1,4 +1,4 @@
-import config as cfg_mod
+from . import config as cfg_mod
 from PyQt6.QtCore import Qt, QTime
 from PyQt6.QtGui import QColor, QFont
 from PyQt6.QtWidgets import (

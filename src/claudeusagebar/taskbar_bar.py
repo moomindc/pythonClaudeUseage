@@ -10,9 +10,9 @@ from PyQt6.QtCore import Qt, QRectF, QTimer, pyqtSignal
 from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QWidget
 
-import win32
-from bar_painter import BarState, paint_bar
-from bar_window import _is_rdp
+from . import win32
+from .bar_painter import BarState, paint_bar
+from .bar_window import _is_rdp
 
 log = logging.getLogger(__name__)
 

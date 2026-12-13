@@ -11,9 +11,9 @@ from PyQt6.QtCore import Qt, QPoint, QRect, QRectF, QTimer, pyqtSignal
 from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QApplication, QMenu, QWidget
 
-import config as cfg_mod
-from bar_painter import BarState, paint_bar
-import win32
+from . import config as cfg_mod
+from .bar_painter import BarState, paint_bar
+from . import win32
 
 
 # _is_rdp

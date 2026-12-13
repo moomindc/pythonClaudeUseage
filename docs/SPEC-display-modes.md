@@ -1,6 +1,6 @@
 # Display Modes — Specification
 
-**Status:** Implemented (see §12 for deviations) · **Date:** 2026-12-12 · **Scope:** `ClaudeUsageBar/`
+**Status:** Implemented (see §12 for deviations) · **Date:** 2026-12-12 · **Scope:** `src/claudeusagebar/`
 
 Adds two new ways to show the usage bar, selectable in Settings, alongside the existing floating bar:
 

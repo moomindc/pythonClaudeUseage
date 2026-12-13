@@ -14,12 +14,12 @@ from typing import Optional
 from PyQt6.QtCore import QAbstractNativeEventFilter, QObject, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QApplication, QDialog
 
-import config as cfg_mod
-import claude_client
-from bar_window import BarWindow
-from notifier import Notifier
-from tray import TrayIcon
-from wizard import WizardDialog
+from . import config as cfg_mod
+from . import claude_client
+from .bar_window import BarWindow
+from .notifier import Notifier
+from .tray import TrayIcon
+from .wizard import WizardDialog
 
 _ACCEPTED = QDialog.DialogCode.Accepted
 
@@ -153,10 +153,10 @@ class App:
     # on_resume, on_display_change, close_view, plus settings/reconfigure signals.
     def _create_view(self, mode: str):
         if mode == "taskbar":
-            from taskbar_bar import TaskbarBar
+            from .taskbar_bar import TaskbarBar
             return TaskbarBar(self._cfg)
         if mode == "titlebar":
-            from titlebar_dock import TitlebarDock
+            from .titlebar_dock import TitlebarDock
             return TitlebarDock(self._cfg)
         bar = BarWindow(self._cfg)
         bar.show()
@@ -399,7 +399,7 @@ class App:
     # mode if it changed (otherwise re-applies the config to the current view), and
     # restarts the polling and session-schedule timers.
     def _on_settings(self) -> None:
-        from settings_dialog import SettingsDialog
+        from .settings_dialog import SettingsDialog
         dlg = SettingsDialog(self._cfg)
         if dlg.exec() == _ACCEPTED:
             self._cfg = cfg_mod.load()
@@ -459,6 +459,16 @@ class App:
         self._qt.quit()
 
 
-if __name__ == "__main__":
+# main
+# Entry point for `python -m claudeusagebar`, the console script and the frozen exe.
+# `--selfcheck` is the packaging smoke test (see selfcheck.py): it never reads the
+# real config or session key, writes no log and makes no network call.
+def main(argv: Optional[list[str]] = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if "--selfcheck" in args:
+        from .selfcheck import run
+
+        return run()
     _setup_logging()
     App().run()
+    return 0

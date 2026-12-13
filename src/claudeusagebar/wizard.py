@@ -17,8 +17,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-import claude_client
-import config as cfg_mod
+from . import claude_client
+from . import config as cfg_mod
 
 
 # WizardDialog

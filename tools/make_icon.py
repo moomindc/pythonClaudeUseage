@@ -1,8 +1,13 @@
-# make_icon.py — run once: py make_icon.py  →  ClaudeUsageBar.ico
-# Reuses the tray icon design from ClaudeUsageBar/tray.py (navy circle + white "C" arc),
+# make_icon.py — run once: python tools/make_icon.py
+#   -> src/claudeusagebar/resources/claudeusagebar.ico
+# Reuses the tray icon design from src/claudeusagebar/tray.py (navy circle + white "C" arc),
 # drawn at 256px and saved as a multi-resolution Windows .ico.
 
+from pathlib import Path
+
 from PIL import Image, ImageDraw
+
+OUT = Path(__file__).resolve().parent.parent / "src" / "claudeusagebar" / "resources" / "claudeusagebar.ico"
 
 S = 256
 img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
@@ -16,7 +21,7 @@ d.arc([am, am, S - am, S - am], start=50, end=310,
       fill=(255, 255, 255, 255), width=S * 6 // 64)
 
 img.save(
-    "ClaudeUsageBar.ico",
+    OUT,
     sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
 )
-print("Wrote ClaudeUsageBar.ico")
+print(f"Wrote {OUT}")

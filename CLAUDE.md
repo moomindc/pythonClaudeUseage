@@ -1,24 +1,48 @@
-# CLAUDE.md
+# CLAUDE.md — Claude Usage Bar
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Claude.ai 5-hour session usage as a slim Windows progress bar with a reset countdown.
+What and why: `docs/PRD.md`. Display modes: `docs/SPEC-display-modes.md`. Backlog:
+`docs/BACKLOG.md`. Setup, building and layout in detail: `docs/DEVELOPING.md`.
 
-## Running the App
+## Commands (PowerShell, from the repo root)
 
 ```powershell
-cd ClaudeUsageBar
-py main.py
+py -m venv .venv; .\.venv\Scripts\pip install -e ".[dev,build]"   # one-time setup
+.\.venv\Scripts\python -m claudeusagebar                           # run
+.\.venv\Scripts\python -m pytest                                   # tests
+.\.venv\Scripts\ruff check . ; .\.venv\Scripts\ruff format .      # lint + format
+.\packaging\build.ps1 -Installer                                     # build, --selfcheck, zip + installer -> dist\
 ```
 
-Install dependencies first (one-time, requires Python 3.11+):
-```powershell
-py -m pip install -r ClaudeUsageBar/requirements.txt
+Tests cover what can run without the network; checking a change against the live
+`claude.ai` API by hand is still the final step (PRD checklist).
+
+## Layout
+
+```
+src/claudeusagebar/   the app; __init__.__version__ is the only version number
+  resources/          claudeusagebar.ico (exe and installer icon)
+tests/
+tools/make_icon.py    regenerates the icon
+packaging/            build.ps1 (the only build command), claudeusagebar.spec, entry.py,
+                      installer.iss, README.txt
+docs/                 PRD, SPEC-display-modes, BACKLOG, DEVELOPING; releases/, reports/
 ```
 
-There are no tests or linting configured. The app runs directly — manual testing against the live `claude.ai` API is the verification path (see PRD checklist in `claude-usage-bar-prd.md`).
+## Rules
+
+- Dependencies are declared in `pyproject.toml` only.
+- Bump the version in `src/claudeusagebar/__init__.py` only. Never change the
+  installer's `AppId`.
+- Every user-visible change gets a line in `docs/releases/<next-version>.md` in the
+  commit that makes it.
+- Never commit `build/`, `dist/` or anything generated; releases go to GitHub Releases.
+- The session key is a credential: never log it, print it or put it in a test.
+- `--selfcheck` must stay offline and must never read or write the real config.
 
 ## Architecture
 
-The app is a Windows-only floating progress bar showing Claude.ai 5-hour session usage. It has no build step — run `main.py` directly.
+The app is a Windows-only progress bar showing Claude.ai 5-hour session usage. Modules live in `src/claudeusagebar/` and use package-relative imports (`from . import config as cfg_mod`).
 
 **Component roles:**
 
@@ -38,21 +62,6 @@ The app is a Windows-only floating progress bar showing Claude.ai 5-hour session
 **Thread safety pattern:** Background threads never touch Qt widgets. They call `_Bridge.data_ready.emit(...)`, which Qt automatically queues to the main thread.
 
 **Error signalling:** `_fetch()` in `main.py` emits `pct=-1` for network errors (bar retains last fill) and `pct=0` with error text for auth errors.
-
-## Key Files
-
-| File | Purpose |
-|------|---------|
-| `ClaudeUsageBar/main.py` | Entry point, `App` class, `_Bridge` signal |
-| `ClaudeUsageBar/bar_window.py` | Floating-mode bar UI and drag logic |
-| `ClaudeUsageBar/bar_painter.py` | Shared `paint_bar` + `BarState` |
-| `ClaudeUsageBar/taskbar_bar.py` | Taskbar strip view |
-| `ClaudeUsageBar/titlebar_dock.py` | Title-bar docking view and Claude window finder |
-| `ClaudeUsageBar/win32.py` | ctypes Win32 wrappers, `WinEventHooks` |
-| `ClaudeUsageBar/claude_client.py` | `claude.ai` API calls and `AuthError` |
-| `ClaudeUsageBar/config.py` | Config file path (`%APPDATA%\ClaudeUsageBar\`) |
-| `claude-usage-bar-prd.md` | Full PRD including API endpoint details and visual spec |
-| `display-modes-spec.md` | Spec for the floating / taskbar / titlebar display modes |
 
 ## API Details
 

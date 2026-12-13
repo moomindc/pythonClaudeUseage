@@ -47,7 +47,7 @@ slim always-on-top progress bar with a live countdown to the next reset.
 
 ## Roadmap
 
-See [`FUTURE-ENHANCEMENTS.md`](FUTURE-ENHANCEMENTS.md) for the complete backlog of planned features, including:
+See [`docs/BACKLOG.md`](docs/BACKLOG.md) for the complete backlog of planned features, including:
 - **Tier 1** — High-value quick wins (auto-start, force-refresh, tray icon RAG colour, etc.)
 - **Tier 2** — Medium-complexity features (multi-monitor support, usage history, session counting, etc.)
 - **Tier 3** — Ambitious longer-term items (API tracking, sparkline visualisation, adaptive thresholds, etc.)
@@ -60,11 +60,10 @@ See [`FUTURE-ENHANCEMENTS.md`](FUTURE-ENHANCEMENTS.md) for the complete backlog 
 | Requirement | Version |
 |-------------|---------|
 | Windows     | 10 or 11 |
-| Python      | 3.11 or later (tested on 3.14.2) |
 | Claude.ai account | Pro, Team, or Max subscription |
 
-Install Python from [python.org](https://www.python.org/downloads/) if needed.
-Make sure to tick **"Add Python to PATH"** during installation.
+The installer needs nothing else. Running from source needs Python 3.11 or later —
+see [`docs/DEVELOPING.md`](docs/DEVELOPING.md).
 
 ---
 
@@ -72,7 +71,7 @@ Make sure to tick **"Add Python to PATH"** during installation.
 
 ### Option A — Installer (no Python required)
 
-Run `ClaudeUsageBar_Setup.exe`. It bundles Python and all dependencies, adds a Start
+Run `ClaudeUsageBar-<version>-setup.exe`. It bundles Python and all dependencies, adds a Start
 Menu entry and uninstaller, and offers a **"Start ClaudeUsageBar with Windows"**
 checkbox (ticked by default).
 
@@ -83,98 +82,14 @@ checkbox (ticked by default).
   `%APPDATA%\ClaudeUsageBar\config.json` so a reinstall remembers them. To wipe the
   credential, delete that folder manually.
 
-To build the installer yourself, see `packaging-plan.md`.
 
-### Option B — Run from source
+### Option B — Zip, or run from source
 
-Running from source uses a Python virtual environment (venv), so the app's
-dependencies stay separate from your system Python. All commands below are run from
-the **project root** (the folder that contains `README.md` and `ClaudeUsageBar\`).
+`ClaudeUsageBar-<version>-win64.zip` is the same program without an installer:
+extract it somewhere you will keep and run `ClaudeUsageBar.exe`.
 
-#### 1. Check Python is available
-
-```powershell
-py --version
-```
-
-You need 3.11 or later. If `py` isn't found, install Python from python.org (see
-[Prerequisites](#prerequisites)).
-
-#### 2. Create the virtual environment (one-time)
-
-```powershell
-py -m venv .venv
-```
-
-This creates a `.venv\` folder in the project root.
-
-#### 3. Activate it
-
-PowerShell:
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Command Prompt (cmd.exe):
-```bat
-.venv\Scripts\activate.bat
-```
-
-Your prompt now starts with `(.venv)`. Activation only lasts for the current terminal
-window, so repeat this step whenever you open a new one.
-
-> **PowerShell says "running scripts is disabled on this system"?** Allow locally
-> created scripts for your user account (one-time), then activate again:
-> ```powershell
-> Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
-> ```
-
-#### 4. Install the dependencies (one-time, and again after updates)
-
-```powershell
-python -m pip install --upgrade pip
-python -m pip install -r ClaudeUsageBar\requirements.txt
-```
-
-This installs PyQt6, requests, pystray and Pillow into `.venv` only.
-
-#### 5. Start the application
-
-```powershell
-cd ClaudeUsageBar
-python main.py
-```
-
-The terminal stays open and shows the log output. On first launch the setup wizard
-opens (see [First-time Setup](#first-time-setup)). After that, the bar appears straight
-away and an icon is added to the system tray.
-
-**Running without a console window:** use `pythonw` instead of `python`. You don't need
-to activate the venv first if you call it by its full path:
-
-```powershell
-.\.venv\Scripts\pythonw.exe ClaudeUsageBar\main.py
-```
-
-The same command works as the target of a desktop shortcut or a Startup-folder
-shortcut. Set the shortcut's **Start in** field to the project root. Log output still
-goes to `%APPDATA%\ClaudeUsageBar\app.log`.
-
-#### Stopping the application
-
-Right-click the tray icon (or the bar) and choose **Exit**. Pressing **Ctrl+C** in the
-terminal may not stop it, because the Qt event loop is running. If it doesn't,
-close the terminal window.
-
-#### Day-to-day
-
-| Task | Command (from the project root) |
-|------|---------------------------------|
-| Start (with console) | `.\.venv\Scripts\Activate.ps1` then `python ClaudeUsageBar\main.py` |
-| Start (no console) | `.\.venv\Scripts\pythonw.exe ClaudeUsageBar\main.py` |
-| Update dependencies | `.\.venv\Scripts\python.exe -m pip install -r ClaudeUsageBar\requirements.txt --upgrade` |
-| Leave the venv | `deactivate` |
-| Rebuild the venv from scratch | Delete `.venv\`, then repeat steps 2–4 |
+To run it from source with Python, or to build the installer yourself, see
+[`docs/DEVELOPING.md`](docs/DEVELOPING.md).
 
 ---
 
@@ -191,14 +106,9 @@ close the terminal window.
 
 ### Step 2 — Run the app and paste the key
 
-Start the app: run the installed **ClaudeUsageBar** from the Start Menu, or, from
-source, start it with the venv active (see
-[Option B — Run from source](#option-b--run-from-source)):
-
-```powershell
-cd ClaudeUsageBar
-python main.py
-```
+Start the app: run the installed **ClaudeUsageBar** from the Start Menu, or
+`ClaudeUsageBar.exe` from the zip. (From source: `python -m claudeusagebar` — see
+[`docs/DEVELOPING.md`](docs/DEVELOPING.md).)
 
 The setup wizard opens automatically on first launch. Paste the session key and click
 **Test & Connect**. The app will validate the key and discover your organisation ID
@@ -296,6 +206,13 @@ shows the %) or **Wide** (% plus reset text). Each Claude window gets its own ba
 - Click-through mode (if enabled) makes docked bars click-through too
 - Colours, RAG colours and opacity apply to docked bars, just as they do to the floating bar
 
+#### Docked settings
+
+| Setting | Where | Description |
+|---------|-------|-------------|
+| Display Mode → Docked to Claude windows | Settings | Selects docked mode |
+| Width: Compact / Wide (% + reset) | Settings (enabled only in docked mode) | Compact shows one caption button's width with the %; Wide shows % and reset text |
+
 #### Advanced options (`config.json` only)
 
 Under the `"titlebar"` key:
@@ -327,7 +244,7 @@ All sizes are logical pixels. They're multiplied by the scaling of the monitor e
   If its bar sits in the wrong place at another scaling, adjust
   `titlebar.desktop_app_geometry`, or add an entry under `titlebar.class_overrides`
 
-See [`display-modes-spec.md`](display-modes-spec.md) for the full design.
+See [`docs/SPEC-display-modes.md`](docs/SPEC-display-modes.md) for the full design.
 
 ---
 
@@ -615,23 +532,3 @@ Useful for diagnosing network errors or unexpected API responses.
 - Check Settings → Reset countdown style to confirm your preference
 - Changes take effect immediately when you click Save
 - The format is also configurable via `config.json` using the `reset_display` key
-
----
-
-## File Structure
-
-```
-ClaudeUsageBar/
-├── main.py              Entry point — wires all components together
-├── bar_window.py        Floating-mode bar window (frameless PyQt6)
-├── bar_painter.py       Shared bar rendering (paint_bar, BarState)
-├── taskbar_bar.py       Taskbar strip display mode
-├── titlebar_dock.py     Docked-to-Claude-windows display mode
-├── win32.py             ctypes Win32 wrappers and WinEventHooks
-├── wizard.py            3-page setup wizard dialog
-├── settings_dialog.py   Settings dialog (display mode, poll interval, width, colours, triple session)
-├── tray.py              System tray icon (pystray + Pillow)
-├── claude_client.py     HTTP client for claude.ai internal API
-├── config.py            Config file read/write
-└── requirements.txt     Python dependencies
-```
